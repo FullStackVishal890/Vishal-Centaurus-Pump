@@ -1,0 +1,946 @@
+from xmlrpc.client import TRANSPORT_ERROR
+import pyads
+import threading
+# import local_db as db
+# import web_service as ws
+import mqtt_service as mqtt
+import json
+import gvl
+import plc
+import random
+import web_service as ws
+import requests
+import database as db
+from datetime import datetime
+import time
+# import local_to_aws_data_sync as syncer
+
+import sys, os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'telegram'))
+# print(sys.path)
+try:
+    print("will try to import telegram")
+    import telegram_send_message
+    print("telegram imported and connected")
+except Exception as e:
+    print("Telegram Exception:")
+    print(e)
+    print("telegram exception ended")
+
+
+
+web_send_counter=300
+web_send_threshold = 300
+dbWritten = False
+
+# dbAQILastWriteYear = None
+# dbAQILastWriteMonth = None
+# dbAQILastWriteDay = None
+# dbAQILastWriteHour = None
+# dbAQILastWriteMinute = None
+check_plc_connection = None
+connection_lost_mailsend = False
+previous_tripstatus = None
+
+# Add this at the top with other global variables
+error_tracking = {}  # Format: {error_key: {"start_time": None, "alert_sent": False, "was_error": False}}
+
+def check_error_persistence(item, param, x, error_code=0):
+    """Check if error persists for 5 seconds and send alert only once per error occurrence.
+    Returns the error message string if error is active, None otherwise."""
+    global error_tracking
+    
+    VALID_ERROR_CODES = {1, 2, 3, 4, 5}
+    
+    error_messages = {
+        1: "ON command issued but pump failed to start",
+        2: "Flow detected (DP status TRUE) but pump is not running",
+        3: "Pump is running but no flow detected (DP status FALSE)",
+        4: "Booster pump actual status TRUE but run status FALSE",
+        5: "Booster pump run status TRUE but actual status FALSE"
+    }
+    
+    current_time = datetime.now()
+    error_key = f"{item['id']}_{param['PLCVariableName']}"
+    
+    # Initialize tracking for this error if not exists
+    if error_key not in error_tracking:
+        error_tracking[error_key] = {
+            "start_time": None,
+            "alert_sent": False,
+            "was_error": False,
+            "last_error_code": 0,
+            "error_message": None
+        }
+    
+    current_is_error = (x == True)
+    previous_was_error = error_tracking[error_key]["was_error"]
+    
+    # Detect transition: False -> True (new error occurrence)
+    if current_is_error and not previous_was_error:
+        # Only start tracking if error code is valid
+        if error_code in VALID_ERROR_CODES:
+            error_tracking[error_key]["start_time"] = current_time
+            error_tracking[error_key]["alert_sent"] = False
+            error_tracking[error_key]["last_error_code"] = error_code
+            error_tracking[error_key]["error_message"] = error_messages.get(error_code, f"Unknown error code {error_code}")
+            print(f"New error detected on {item['name']} - {param['PLCVariableName']} (Code: {error_code}) at {current_time.strftime('%H:%M:%S')}")
+        else:
+            print(f"⚠️ Ignoring invalid error code {error_code} for {item['name']} - No alert will be sent")
+            error_tracking[error_key]["error_message"] = None
+    
+    # Check if error is still active and 5 seconds have passed, but alert not sent yet
+    elif current_is_error and previous_was_error:
+        if error_tracking[error_key]["start_time"] is not None and not error_tracking[error_key]["alert_sent"]:
+            elapsed = (current_time - error_tracking[error_key]["start_time"]).total_seconds()
+            if elapsed >= 5:
+                # Only send alert if error code is valid
+                if error_code in VALID_ERROR_CODES:
+                    send_error_alert(item, param, error_tracking[error_key]["start_time"], error_code)
+                    error_tracking[error_key]["alert_sent"] = True
+                    print(f"Alert sent for {item['name']} - {param['PLCVariableName']} after {elapsed:.1f} seconds")
+                else:
+                    print(f"❌ Alert blocked - Invalid error code {error_code} for {item['name']}")
+                    error_tracking[error_key]["alert_sent"] = True  # Mark as sent to prevent further attempts
+    
+    # Detect transition: True -> False (error resolved)
+    elif not current_is_error and previous_was_error:
+        # Error resolved - reset for next occurrence
+        if error_tracking[error_key]["alert_sent"] and error_tracking[error_key]["last_error_code"] in VALID_ERROR_CODES:
+            send_resolution_notification(item, param, error_tracking[error_key]["start_time"], current_time)
+        
+        # Reset tracking for next error occurrence
+        error_tracking[error_key]["start_time"] = None
+        error_tracking[error_key]["alert_sent"] = False
+        error_tracking[error_key]["error_message"] = None
+    
+    # Update previous state
+    error_tracking[error_key]["was_error"] = current_is_error
+    
+    # Return the error message if error is currently active and valid
+    if current_is_error and error_tracking[error_key]["error_message"]:
+        return error_tracking[error_key]["error_message"]
+    return None
+
+def send_error_alert(item, param, start_time, error_code=0):
+    """Send single error alert email and telegram with specific error code message"""
+    global error_tracking
+    
+    # VALID ERROR CODES ONLY (1, 2, 3, 4, 5)
+    VALID_ERROR_CODES = {1, 2, 3, 4, 5}
+    
+    # DO NOT SEND ALERT for invalid error codes
+    if error_code not in VALID_ERROR_CODES:
+        print(f"❌ Alert NOT sent - Invalid error code {error_code} for {item['name']}")
+        print(f"   Only error codes 1, 2, 3, 4, 5 are valid")
+        return  # Exit function without sending alert
+    
+    current_time = datetime.now()
+    elapsed = (current_time - start_time).total_seconds()
+    formatted_time = current_time.strftime("%a, %d %B %Y")
+    formatted_hr_min = current_time.strftime("%I:%M %p")
+    device_name = item["name"]
+    error_variable = param["PLCVariableName"]
+    
+    # Error messages for valid codes only
+    error_messages = {
+        1: "ON command issued but pump failed to start",
+        2: "Flow detected (DP status TRUE) but pump is not running",
+        3: "Pump is running but no flow detected (DP status FALSE)",
+        4: "Booster pump actual status TRUE but run status FALSE",
+        5: "Booster pump run status TRUE but actual status FALSE"
+    }
+    
+    description = error_messages[error_code]
+    title = f"PUMP ERROR"
+    
+    # Email content
+    email_message = f"<html><body>"
+    email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+    email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
+    email_message += f"<th colspan='3'>Pump Automation System - Error Alert</th>"
+    email_message += f"<tr>"
+    email_message += f"<tr><td style='background-color:orange;color:#fff'><b>"
+    email_message += f"⚠️ {title} ⚠️<br><br>"
+    email_message += f"<strong>Pump : </strong> {device_name}<br>"
+    # email_message += f"<strong>Error Code : </strong> {error_code}<br>"
+    email_message += f"<strong>Issue : </strong> {description}<br><br>"
+    # email_message += f"<strong>Error Duration:</strong> {elapsed:.1f} seconds<br>"
+    # email_message += f"<strong>Time Detected:</strong> {formatted_hr_min} on {formatted_time}<br>"
+    email_message += f"</b></table></tr>"
+    email_message += f"</table>"
+    email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+    email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+    email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+    email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated alert from the Octopus Automation System. Please do not reply to this email.</span>"
+    email_message += f"</body></html>"
+    
+    subject = f"CENTAURUS PUMP ERROR ALERT - {device_name}"
+    recipients = "octopus.qa.centaurus@gmail.com"
+    
+    try:
+        ws.sendMail(subject, email_message, recipients)
+        print(f"✅ Error alert email sent for {device_name} - Error Code: {error_code}")
+    except Exception as e:
+        print(f"❌ Failed to send error email: {e}")
+    
+    # Telegram message
+    telegram_message = f"⚠️ *{title}* ⚠️\n\n"
+    telegram_message += f"*Pump:* {device_name}\n"
+    # telegram_message += f"*Error Code:* {error_code}\n"
+    telegram_message += f"*Issue:* {description}\n\n"
+    # telegram_message += f"*Error Duration:* {elapsed:.1f} seconds\n"
+    # telegram_message += f"*Time Detected:* {formatted_hr_min}\n\n"
+    telegram_message += f"🔧 Please investigate the issue immediately.\n\n"
+    telegram_message += f"_{formatted_time}_"
+    
+    try:
+        telegram_send_message.send_to_telegram(telegram_message, 'pump.jpg', "-1003830730280")
+        print(f"✅ Error alert telegram sent for {device_name} - Error Code: {error_code}")
+    except Exception as e:
+        print(f"❌ Failed to send error telegram: {e}")
+    
+    # Insert into database
+    try:
+        alert_message = f"{device_name} - Error Code {error_code}: {description}. Error persisted for {elapsed:.1f} seconds."
+        db.insert_pump_trip_alert(alert_message, 1)
+        mqtt.publish("centaurus_alerts", "new-alert-notification")
+    except Exception as e:
+        print(f"❌ Failed to insert error alert to DB: {e}")
+
+# Add this function to collect active error messages
+def get_active_error_for_pump(item_id):
+    """Get active error message for a specific pump"""
+    global error_tracking
+    
+    for error_key, error_data in error_tracking.items():
+        # Check if this error belongs to the pump and is active
+        if error_key.startswith(f"{item_id}_") and error_data.get("was_error", False) and error_data.get("alert_sent", False):
+            error_message = error_data.get("error_message")
+            if error_message:
+                return error_message
+    
+    return None
+# Modify your data_retrieval_repeater function to include error messages in MQTT
+def data_retrieval_repeater():
+    global dbWritten
+    global web_send_counter
+    global web_send_threshold
+    global check_plc_connection
+    global connection_lost_mailsend
+    
+    while True:
+        dt = datetime.now()
+        current_time = datetime.now()
+        formatted_time = current_time.strftime("%a, %d %B %Y")
+        formatted_hr_min = current_time.strftime("%I:%M %p")
+        
+        complete_database_set = []
+        field_list = []
+        value_list = []
+
+        # Add errorMsg field to the main MQTT object
+        mqtt_obj = {
+            "device_type": gvl.parameter_list[0]["device_type"],
+            "items": [],
+            "errorMsg": []  # Add errorMsg array at root level
+        }
+
+        # ... (rest of your existing code for reading PLC data remains the same)
+        
+        for device_type in gvl.parameter_list:
+            # ... (your existing PLC reading code)
+            
+            for controller in gvl.parameter_list[0]["controllers"]:
+                # ... (your existing code)
+                
+                for item in controller['items']:
+                    # ... (your existing code for reading parameters)
+                    
+                    # After processing all parameters, collect active errors
+                    # You can also add errorMsg at item level if needed
+                    active_errors = get_active_error_messages()
+                    
+                    # If you want errorMsg at the root level (one array for all errors)
+                    mqtt_obj["errorMsg"] = active_errors
+                    
+                    # OR if you want errorMsg per item (uncomment below):
+                    # if active_errors:
+                    #     mqtt_item_data["errorMsg"] = active_errors
+                    
+                    # ... (rest of your existing code for building mqtt_obj)
+        
+        # When sending MQTT, the errorMsg will be included
+        if gvl.sendMqttData == True:
+            print("sending one mqtt data")
+            # The errorMsg is already in mqtt_obj
+            mqtt.publish(device_type['mqtt_topic'], json.dumps(gvl.data_sendable_from_gvl))
+            gvl.sendMqttData = False
+        
+        time.sleep(0.01)
+
+def send_resolution_notification(item, param, start_time, current_time):
+    """Send resolution notification when error clears"""
+    if start_time is None:
+        return
+    
+    elapsed = (current_time - start_time).total_seconds()
+    formatted_time = current_time.strftime("%a, %d %B %Y")
+    formatted_hr_min = current_time.strftime("%I:%M %p")
+    device_name = item["name"]
+    error_variable = param["PLCVariableName"]
+    
+    # Only send resolution if error lasted at least 5 seconds and alert was sent
+    if elapsed >= 5:
+        telegram_message = f"✅ *PUMP ERROR RESOLVED* ✅\n\n"
+        telegram_message += f"*Device:* {device_name}\n"
+        telegram_message += f"*Error Parameter:* {error_variable}\n"
+        telegram_message += f"*Resolution Status:* The error condition has been cleared\n"
+        telegram_message += f"*Error Duration:* {elapsed:.1f} seconds\n"
+        telegram_message += f"*Time Resolved:* {formatted_hr_min} on {formatted_time}\n\n"
+        telegram_message += f"🟢 The system has returned to normal operation. No further action is required at this time.\n\n"
+        telegram_message += f"_{formatted_time}_"
+        
+        try:
+            telegram_send_message.send_to_telegram(telegram_message, 'pump.jpg', "-1003830730280")
+            print(f"✅ Resolution telegram sent for {device_name}")
+        except Exception as e:
+            print(f"❌ Failed to send resolution telegram: {e}")
+        
+        # Optional email for resolution (uncomment if needed)
+        """
+        email_message = f"<html><body>"
+        email_message += f"<h3>✅ Pump Error Resolved</h3>"
+        email_message += f"<p><strong>Pump:</strong> {device_name}<br>"
+        email_message += f"<strong>Error:</strong> {error_variable}<br>"
+        email_message += f"<strong>Duration:</strong> {elapsed:.1f} seconds<br>"
+        email_message += f"<strong>Time:</strong> {formatted_hr_min} on {formatted_time}</p>"
+        email_message += f"<p>The system has returned to normal operation.</p>"
+        email_message += f"</body></html>"
+        ws.sendMail(f"PUMP ERROR RESOLVED - {device_name}", email_message, recipients)
+        """
+        
+        # Insert resolution into database
+        try:
+            db.insert_pump_trip_alert(f"{device_name} - {error_variable} error resolved after {elapsed:.1f} seconds", 3)
+            mqtt.publish("centaurus_alerts", "new-alert-notification")
+        except Exception as e:
+            print(f"❌ Failed to insert error resolution to DB: {e}")
+def data_retrieval_repeater():
+    global dbWritten
+    global web_send_counter
+    global web_send_threshold
+    global check_plc_connection
+    global connection_lost_mailsend
+ 
+
+    while True:
+        dt = datetime.now()
+        current_time = datetime.now()
+        formatted_time = current_time.strftime("%a, %d %B %Y")
+        formatted_hr_min = current_time.strftime("%I:%M %p")
+        # print(web_send_counter)
+        
+        complete_database_set = []
+        field_list = []
+        value_list = []
+
+        mqtt_obj = {"device_type" : gvl.parameter_list[0]["device_type"],"items" : []}
+      
+        for device_type in gvl.parameter_list:
+            # data_sendable = {
+            #     "device_type" : device_type["device_type"],
+            #     "data" : []
+            #     }
+
+
+            complete_database_data = []
+            # aqi_complete_database_data = []
+            try:
+
+                plc_connection_tank_level_overhead = pyads.Connection('192.168.20.69.1.1', gvl.controller_port)
+                plc_connection_tank_level_overhead.open()
+                plc_connection_tank_level_underground = pyads.Connection('192.168.20.69.1.1', gvl.controller_port)
+                plc_connection_tank_level_underground.open()
+                check_plc_connection = True
+                connection_lost_mailsend = False
+            except:
+                print("error in tank plc connection ----")
+                check_plc_connection = False
+
+            if  check_plc_connection == False and connection_lost_mailsend == False:
+                subject = "Centaurus Pump plc connection lost"
+                email_message = f"<html><body>"
+                # email_message += f"<h2 style='color:darkgreen'>Centaurus Pump</h2>"
+                email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+                email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
+                email_message += f"<th colspan='3'>Pump communication status</th>"
+                email_message += f"</tr>"
+                email_message += f"<tr><td style='background-color:orange;color:#fff'><b>Octopus pump automation system has encountered a PLC error."
+                email_message += f"<br> please contact claypot personnel to investigate the issue.</b></td></tr>"
+                email_message += f"</table>"
+                email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+                email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+                email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+                email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
+                email_message += f"</body></html>"
+
+                # subject = "Centaurus pump trip alert"
+                email_body = email_message
+                recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
+                
+                ws.sendMail(subject, email_body, recipients)
+                # telegram_message = f"{dynamic_content}"
+                telegram_message = f"Octopus pump automation system has encountered a sensor error in {tank}."
+                telegram_message += f"\n\nPlease operate the domestic and flushing water pump in manual mode."
+                telegram_message += f"Also, please contact claypot personnel to investigate the issue."
+                telegramImg = 'pump.jpg'
+                telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                connection_lost_mailsend = True
+
+            for controller in gvl.parameter_list[0]["controllers"]:
+            
+
+                    # print("==========>",controller['controller_net_id'])
+                    # print("Port ======",gvl.controller_port)
+                    plcObj = pyads.Connection(controller["controller_net_id"], gvl.controller_port)
+                    plcObj.open()
+                    
+
+                
+                    for item in controller['items']:
+                        item_table_data = {"pump_id" : item["id"],"pump_name" : item["name"]}
+                        hasPumpTripStatusChanged = False
+                        hasPumpRunStatusChanged = False
+                        hasPumpActualRunStatusChanged = False
+                        hasPumpDpStatusChanged = False
+                        hasPumpAutoManualStatusChanged = False
+       ##################   
+                        mqtt_item_data = {"item_id" : item["id"], "item_name" : item["name"], "parameters" : {}}
+                        item_table_data = {"id" : item["id"],"name" : item["name"]}
+                        field_list = []
+                        value_list = []
+
+                        for param in item['parameters']:
+                            try:
+                                # x = param["default_value"]
+                                x = plcObj.read_by_name("GVL."+param["PLCVariableName"], param["PLCVariableDataType"])
+                                # print("x:==>", param["PLCVariableName"],x) 
+                                # if(param["PLCVariableName"] == "aWingDomesticPump1AutoManualStatus"):
+                                    # print("in auto manual ----->",x)
+                                parameter_data = {param["MQTTVariableName"]: x}
+
+                                # print("1st x ---->",x)
+                                # gvl.update_mqtt_cache(item["id"], param["MQTTVariableName"], x)    #### fast mqtt code
+                                mqtt_item_data['parameters'][param["MQTTVariableName"]] = x 
+
+                                
+#######=========#######+++++++++######============================##################################################################################
+                                
+# ################==================================###########################=================###############################################################################
+                            
+                                is_error_variable = ("Error" in param["PLCVariableName"] or 
+                                    param.get("columnName") == "error" or
+                                    "error" in param["PLCVariableName"].lower())
+
+                                if is_error_variable:
+                                    # For error variables, we need to get the corresponding error code
+                                    error_code = 0
+                                    
+                                    # Find the corresponding error code variable for this pump
+                                    error_code_var_name = param["PLCVariableName"] + "Code"
+                                    
+                                    try:
+                                        # Try to read the error code from PLC
+                                        error_code = plcObj.read_by_name("GVL." + error_code_var_name, pyads.PLCTYPE_INT)
+                                        # print(f"Error code for {param['PLCVariableName']}: {error_code}")
+                                    except:
+                                        # If error code variable doesn't exist, try to get from parameter list
+                                        error_code = 0
+                                        for p in item['parameters']:
+                                            if "Code" in p["PLCVariableName"] and param["PLCVariableName"].replace("Error", "") in p["PLCVariableName"]:
+                                                try:
+                                                    error_code = plcObj.read_by_name("GVL." + p["PLCVariableName"], pyads.PLCTYPE_INT)
+                                                    break
+                                                except:
+                                                    pass
+                                    
+                                    # Pass error code to check_error_persistence and get error message
+                                    error_message = check_error_persistence(item, param, x, error_code)
+                                    
+                                    # Store the error message to be added to parameters
+                                    if error_message:
+                                        mqtt_item_data['parameters']['errorMsg'] = error_message
+                                    elif 'errorMsg' in mqtt_item_data['parameters']:
+                                        # Remove errorMsg if error is resolved
+                                        del mqtt_item_data['parameters']['errorMsg']
+                                #########################################################################
+                                if("columnName" in param and param["columnName"] == "trip_status"):
+                                    # print("inside column if")
+                                    # print("--",param['lastValue'])
+                                    # print("x==>",x,"--->",param['lastValue'])
+                                    
+                                    if(x != param['lastValue'] and param['lastValue'] != None):
+                                        gvl.sendMqttData = True
+                                        print("inside lastvalue if")
+                                        rStatus = ''
+                                        rStatusbody= ""
+                                        
+                                        if(x == True):
+
+                                            subject = f"Centaurus pump trip alert - {item['name']}"
+                                            rStatus = 'has tripped'
+                                            # 
+                                            # rStatusbody += f" has tripped @ {formatted_hr_min}"
+                                            print("rStatsus--",rStatus )
+                                            try:
+                                                print("in blue app try")    
+                                                description = f"{item['name']} has tripped"
+                                                print("itemname--",{item['name']})
+                                                if "Domestic" in item['name']:
+                                                    print("desc==",description)
+                                                    bluAppResponse = ws.sendBluAlertforDomestic(description)
+                                                if "flush" in item['name']:
+                                                    
+                                                    print(">>>>>>>==>,in flushing") 
+                                                    bluAppResponse = ws.sendBluAlertforFlushing(description)   
+                                                print("Blu App response:", bluAppResponse)
+                                                ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
+                                                print("ticket_id====>",ticket_id)
+                                            except Exception as e:
+                                                print("Error calling Blu App (Filter Error):", e)
+                                                bluAppResponse = None
+                                                ticket_id = "N/A"
+                                            alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped. Blu App ticket raised. Ticket ID: {ticket_id}", 1)
+                                            rStatusbody += f" has tripped @ {formatted_hr_min} with Ticket ID: {ticket_id}"
+                                            print("alert_id==>,",alert_id) 
+                                            # if alert_id:
+                                                
+                                            #     db.insert_blu_ticket_record(alert_id, ticket_id)
+                                            
+                                            
+                                        else:  
+                                            subject = f"Centaurus pump trip reverted - {item['name']}"
+                                            rStatus = 'Trip status reverted.'
+                                            rStatusbody += f" which had tripped before has been reverted to normal status @ {formatted_hr_min} "
+                                            db.insert_pump_trip_alert(f"{item['name']} trip status has been reset", 3)
+                                        
+                                        mqtt.publish("centaurus_alerts", "new-alert-notification")    
+                                        print("rStatsus",rStatus )
+                                        # ws.sendMail()
+                                        dynamic_content = f"{item['name']} {rStatusbody} on {formatted_time}"
+                                        print("dynamic-=->",dynamic_content)
+                                        email_message = f"<html><body>"
+                                        # email_message += f"<h2 style='color:darkgreen'>Centaurus Pump</h2>"
+                                        email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+                                        email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
+                                        email_message += f"<th colspan='3'>Pump  trip alert</th>"
+                                        email_message += f"</tr>"
+                                        email_message += f"<tr><td style='background-color:orange;color:#fff'><b>{dynamic_content}</b></td></tr>"
+                                        email_message += f"</table>"
+                                        email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+                                        email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+                                        email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+                                        email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
+                                        email_message += f"</body></html>"
+
+                                        # subject = "Centaurus pump trip alert"
+                                        email_body = email_message
+                                        # recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
+                                        recipients = "octopus.qa.centaurus@gmail.com"
+                                        
+                                        ws.sendMail(subject, email_body, recipients)
+                                        # mailContent = "<html><body>"
+                                        # mailContent += "<br/><br/>"
+                                        # mailContent += f"<p>{dynamic_content}</p>"
+                                        # mailContent += "<br/><br/>"
+                                        # mailContent += '<img id="kidsImg" style="width:300px;height:auto;align:center;" src="https://www.octopus-automation.com/apps/eqi/images/kids.png"/>'
+                                        # mailContent += "&nbsp; &nbsp;"
+                                        # mailContent += '<img id="logoImg" src="https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png" style="width:150px;height:auto;align:center;"/>'
+                                        # mailContent += '<h5>"CLEANER ENVIRONMENT FOR FUTURE GENERATIONS"</h5>'
+                                        # mailContent += '<span class="smallText lighText" style="font-size:.9em;color:grey;">This is an automated email from the Octopus system. Please do not reply to this email</span>'
+                                        # mailContent += "</body></html>"
+                                        # ws.sendMail("Centaurus: " + item["name"] + " " + rStatus, dynamic_content, "pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                        print("sending mail")
+                                        # telegramMessage = dynamic_content
+                                        # telegramMessage += '\n\n<i>* This is an automated AI message by Octopus @ '
+                                        # telegramMessage += f"{current_time.strftime('%a, %d %B %Y %H:%M:%S')}"
+                                        # telegramMessage += ' *</i>'
+                                        # telegram_send_message.send_to_telegram( telegramMessage,"pump.jpg","-1003830730280")
+                                        telegram_message = f"{dynamic_content}"
+                                        telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
+                                        telegramImg = 'pump.jpg'
+                                        telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                                        
+                                        hasPumpTripStatusChanged = True
+                                        
+
+                                    param['lastValue'] = x
+
+####################################_=======================================>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+                                elif ("columnName" in param and param["columnName"] == "actual_status"):
+                                    # Debug print to track value changes
+                                    # print(f"Checking {param['PLCVariableName']}: x={x}, lastValue={param.get('lastValue')}")
+                                    
+                                    if(x != param.get('lastValue') and param.get('lastValue') is not None):
+                                        print(f"Value CHANGED for {param['PLCVariableName']} from {param.get('lastValue')} to {x}")
+                                        gvl.sendMqttData = True
+                                        print("inside lastvalue if")
+                                        rStatus = ''
+                                        
+                                        # Initialize email tracking flags if not present
+                                        if 'email_sent_for_on' not in param:
+                                            param['email_sent_for_on'] = False
+                                        if 'email_sent_for_off' not in param:
+                                            param['email_sent_for_off'] = False
+                                        
+                                        if(x == True and "Pump" in param["PLCVariableName"]):
+                                            # Check if this is a fire pump (hydrant, diesel, booster, sprinkler)
+                                            is_fire_pump = any(keyword in param["PLCVariableName"].lower() for keyword in 
+                                                            ["hydrantMain", "diesel", "booster", "sprinklerMain"])
+                                            is_all_fire_pump = any(keyword in param["PLCVariableName"].lower() for keyword in 
+                                                            ["hydrant", "diesel", "booster", "sprinkler"])
+                                            
+                                            if is_fire_pump:
+                                                print(f"Fire pump ON detected: {item['name']}")
+                                                
+                                                # Only send email if not already sent for ON state
+                                                if not param.get('email_sent_for_on', False):
+                                                    print(f"Sending ON email for {item['name']}")
+                                                    dynamic_content = f"{item['name']} switched ON"
+                                                    
+                                                    email_message = f"<html><body>"
+                                                    email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+                                                    email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
+                                                    email_message += f"<th colspan='3'>Fire Pump Status Alert</th>"
+                                                    email_message += f"</tr>"
+                                                    email_message += f"<tr><td style='background-color:orange;color:#fff'><b>{dynamic_content}</b></td></tr>"                                                    
+                                                    email_message += f"</table>"
+                                                    email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+                                                    email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+                                                    email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+                                                    email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
+                                                    email_message += f"</body></html>"
+                                                    
+                                                    email_body = email_message
+                                                    subject = f"Centaurus Fire Pump Alert - {item['name']} switched ON"
+                                                    recipients = "pratikyadav6895@gmail.com,ruturajraut2000@gmail.com,gautam@claypot.in"
+                                                    
+                                                    # Send the email
+                                                    ws.sendMail(subject, email_body, recipients)
+                                                    
+                                                    # Mark that email has been sent for ON state
+                                                    param['email_sent_for_on'] = True
+                                                    param['email_sent_for_off'] = False  # Reset OFF flag
+                                                    
+                                                    print(f"Email sent for {item['name']} ON")
+                                                else:
+                                                    print(f"Email already sent for {item['name']} ON state - skipping duplicate")
+                                            
+                                            # Continue with existing logic for tank level readings and Telegram
+                                            rStatus += " switched ON"
+                                            overhead_domestic_tank_level1 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
+                                            print("overhead_domestic_tank_level1==>",overhead_domestic_tank_level1)
+
+                                            overhead_domestic_tank_level2 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
+                                            print("overhead_domestic_tank_level2==>",overhead_domestic_tank_level2)
+
+                                            underground_domestic_tank_level1 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage1", pyads.PLCTYPE_INT)
+                                            print("underground_domestic_tank_level1==>",underground_domestic_tank_level1)
+
+                                            underground_domestic_tank_level2 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage2", pyads.PLCTYPE_INT)
+                                            print("underground_domestic_tank_level2==>",underground_domestic_tank_level2)
+
+                                            telegram_message = f"{item['name']} {rStatus}"
+                                            if not is_all_fire_pump : 
+                                                telegram_message += f"\n\nOverhead domestic tank water level 1:- {overhead_domestic_tank_level1}%"
+                                                telegram_message += f"\n\nOverhead domestic tank water level 2:- {overhead_domestic_tank_level2}%"
+                                                telegram_message += f"\nUnderground domestic tank water level 1:- {underground_domestic_tank_level1}%"
+                                                telegram_message += f"\nUnderground domestic tank water level 2:- {underground_domestic_tank_level2}%"
+                                            telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
+                                            telegramImg = 'pump.jpg'
+                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+
+                                        elif(x == False and "Pump" in param["PLCVariableName"]):
+                                            # Check if this is a fire pump (hydrant, diesel, booster, sprinkler)
+                                            is_fire_pump = any(keyword in param["PLCVariableName"].lower() for keyword in 
+                                                            ["hydrant", "diesel", "booster", "sprinkler"])
+                                            is_all_fire_pump = any(keyword in param["PLCVariableName"].lower() for keyword in 
+                                                            ["hydrant", "diesel", "booster", "sprinkler"])               
+                                            
+                                            if is_fire_pump:
+                                                print(f"Fire pump OFF detected: {item['name']}")
+                                                
+                                                # Only send email if not already sent for OFF state
+                                                if not param.get('email_sent_for_off', False):
+                                                    print(f"Sending OFF email for {item['name']}")
+                                                    dynamic_content = f"{item['name']} switched OFF"
+                                                    
+                                                    email_message = f"<html><body>"
+                                                    email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+                                                    email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
+                                                    email_message += f"<th colspan='3'>Fire Pump Status Alert</th>"
+                                                    email_message += f"</tr>"
+                                                    email_message += f"<tr><td style='background-color:orange;color:#fff'><b>{dynamic_content}</b></td></tr>"
+                                                    email_message += f"</table>"
+                                                    email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+                                                    email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+                                                    email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+                                                    email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
+                                                    email_message += f"</body></html>"
+                                                    
+                                                    email_body = email_message
+                                                    subject = f"Centaurus Fire Pump Alert - {item['name']} switched OFF"
+                                                    recipients = "pratikyadav6895@gmail.com,ruturajraut2000@gmail.com,gautam@claypot.in"
+                                                    
+                                                    # Send the email
+                                                    ws.sendMail(subject, email_body, recipients)
+                                                    
+                                                    # Mark that email has been sent for OFF state
+                                                    param['email_sent_for_off'] = True
+                                                    param['email_sent_for_on'] = False  # Reset ON flag
+                                                    
+                                                    print(f"Email sent for {item['name']} OFF")
+                                                else:
+                                                    print(f"Email already sent for {item['name']} OFF state - skipping duplicate")
+                                            
+                                            # Continue with existing logic for tank level readings and Telegram
+                                            rStatus += " switched OFF"
+                                            overhead_domestic_tank_level1 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
+                                            print("overhead_domestic_tank_level1==>",overhead_domestic_tank_level1)
+                                            overhead_domestic_tank_level2 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
+                                            print("overhead_domestic_tank_level2==>",overhead_domestic_tank_level2)
+                                            underground_domestic_tank_level1 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage1", pyads.PLCTYPE_INT)
+                                            print("underground_domestic_tank_level1==>",underground_domestic_tank_level1)
+                                            underground_domestic_tank_level2 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage2", pyads.PLCTYPE_INT)
+                                            print("underground_domestic_tank_level2==>",underground_domestic_tank_level2)
+                                            
+                                            telegram_message = f"{item['name']} {rStatus}"
+                                            if not is_all_fire_pump:
+                                                telegram_message += f"\n\nOverhead domestic tank water level 1:- {overhead_domestic_tank_level1}%"
+                                                telegram_message += f"\n\nOverhead domestic tank water level 2:- {overhead_domestic_tank_level2}%"
+                                                telegram_message += f"\nUnderground domestic tank water level 1:- {underground_domestic_tank_level1}%"
+                                                telegram_message += f"\nUnderground domestic tank water level 2:- {underground_domestic_tank_level2}%"
+
+                                            telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
+                                            telegramImg = 'pump.jpg'
+                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+
+                                        # Track if pump status changed for database insertion
+                                        hasPumpActualRunStatusChanged = True
+
+                                    # Always update lastValue when value is read, even if it didn't change
+                                    param['lastValue'] = x
+                                    
+                                    # Always update the column data if columnName exists
+                                    if("columnName" in param):
+                                        item_table_data[param["columnName"]] = x
+
+##################################_++++++++++===================================================>>>>>>>>>>>>>.
+
+####################################    sending telegram on dp and run stauts change  start here #######################################################
+
+                                elif ("columnName" in param and param["columnName"] == "run_status" 
+                                        ):
+                                    # print("inside  run column if")
+                                    if(x != param['lastValue'] and param['lastValue'] != None):
+                                        gvl.sendMqttData = True
+                                        print("inside lastvalue if")
+                                        rStatus = ''
+                                        
+                                        # if(x == True and  "feeder" not in param["PLCVariableName"]
+                                        # and "flushingPump" not in param["PLCVariableName"]):
+                                        #     rStatus += " switched ON"
+
+                                        #     # db.insert_pump_trip_alert(f"{item["name"]} has started", 3)
+                                        # elif(x == False and  "domesticPump" not in param["PLCVariableName"]
+                                        # and "flushingPump" not in param["PLCVariableName"]):
+                                        #     rStatus += " switched OFF"
+
+                                        if(x == True and "Feed" in param["PLCVariableName"]):
+                                            rStatus += " switched ON"
+                                            telegram_message = f"{item['name']} {rStatus}"
+
+                                            telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
+                                            telegramImg = 'pump.jpg'
+                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+
+                                            
+
+                                        elif(x == False and "Feed" in param["PLCVariableName"]):
+                                            rStatus += " switched OFF"
+                                            telegram_message = f"{item['name']} {rStatus}"
+
+                                            telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
+                                            telegramImg = 'pump.jpg'
+                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                                            
+                                     
+                                        # print("item ==>,",item,item["id"])
+                                        print("item id==>,",item["id"])
+                                        print("paramet==>",)
+
+                                        hasPumpRunStatusChanged = True
+                                       
+
+                                    param['lastValue'] = x
+                                    if("columnName" in param):
+                                        item_table_data[param["columnName"]] = x
+
+                            
+
+
+                                
+    ####################################    sending telegram on dp and run stauts change  end here #######################################################                            
+                                
+                                if param["dbWrite"] and "columnName" in param:
+                                    item_table_data[param["columnName"]] = x
+                                    field_list.append(param["columnName"])
+                                    value_list.append(x)
+                            except Exception as e:
+                                 print(f"Error reading {param['PLCVariableName']}: {e}")
+
+                        # print("=+=+=>",mqtt_item_data)
+
+                        if "Pump" in item["name"]:
+                            mqtt_obj["items"].append(mqtt_item_data)
+                            
+                            # Check if item_id already exists in gvl.data_sendable_from_gvl["data"]
+                            existing_item_index = None
+                            for index, existing_item in enumerate(gvl.data_sendable_from_gvl["data"]):
+                                if existing_item.get("item_id") == item["id"]:
+                                    existing_item_index = index
+                                    break
+                            
+                            if existing_item_index is not None:
+                                # Update existing item's parameters with new values
+                                gvl.data_sendable_from_gvl["data"][existing_item_index]["parameters"].update(mqtt_item_data["parameters"])
+                                # print(f"Updated existing item {item['id']} with new parameters")
+                            else:
+                                # Append new item if not exists
+                                gvl.data_sendable_from_gvl["data"].append(mqtt_item_data)
+                                # print(f"Added new item {item['id']} to MQTT data")
+
+                        if item.get("dbWrite") :
+                            complete_database_set.append(item_table_data)
+                        # print("mqtttobject==>",mqtt_obj)  
+                        # data_sendable["data"] = mqtt_obj  
+                        # hasPumpTripStatusChanged = True
+                        if (hasPumpTripStatusChanged == True ):
+                            db.insert_record(item_table_data)
+                            print("trip status changed ==>",item_table_data)
+                            hasPumpTripStatusChanged = False
+
+
+                        if (hasPumpActualRunStatusChanged == True ):
+                                db.insert_record(item_table_data)
+                                # print("run status changed==> data inserted in cloud")
+                                actualstatus = (item_table_data['actual_status'])
+                                if actualstatus:
+                                    print("itemdata====>",item_table_data)
+                                    pump_name = item_table_data['name']
+                                    if pump_name in ["Hydrant Main Pump", "Sprinkler Main Pump", "Booster Pump 1","Booster Pump 2","Diesel Pump"]:
+                                        db.insert_pump_trip_alert(f"{pump_name} has started", 1)
+                                    else:
+                                        db.insert_pump_trip_alert(f"{pump_name} has started", 3)
+                                    # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
+                                    # print("insert actual status == true in alert table")
+                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                    mqtt.publish("centaurus_alerts", "new-alert-notification")
+                                else:
+                                    #  print("itemdata====>",item_table_data)
+                                     
+                                     db.insert_pump_trip_alert(f"{item_table_data['name']} switched OFF", 3)
+                                     print("insert actual status == False in alert table")
+                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                     mqtt.publish("centaurus_alerts", "new-alert-notification") 
+                                hasPumpActualRunStatusChanged = False
+
+
+                        if (hasPumpAutoManualStatusChanged == True ):
+                                db.insert_record(item_table_data)
+                                # print("run status changed==> data inserted in cloud")
+                                autoManualstatus = (item_table_data['auto'])
+                                if autoManualstatus:
+                                    print("itemdata====>",item_table_data)
+                                    pump_name = item_table_data['name']
+                                    if pump_name in ["Hydrant Main Pump", "Sprinkler Main Pump", "Booster Pump 1","Booster Pump 2","Diesel Pump"]:
+                                        db.insert_pump_trip_alert(f"{pump_name} has changed to Auto mode", 3)
+                                    else:
+                                        db.insert_pump_trip_alert(f"{pump_name} has changed to Auto mode", 3)
+                                    # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
+                                    # print("insert actual status == true in alert table")
+                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                    mqtt.publish("centaurus_alerts", "new-alert-notification")
+                                else:
+                                    #  print("itemdata====>",item_table_data)
+                                     
+                                     db.insert_pump_trip_alert(f"{item_table_data['name']} changed to Manual mode", 3)
+                                     print("insert auto manual status == False in alert table")
+                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                     mqtt.publish("centaurus_alerts", "new-alert-notification") 
+                                hasPumpAutoManualStatusChanged = False
+
+
+                        
+                        complete_database_data.append(item_table_data)
+                        # print("Cooomplete=-=-=-=>",item_table_data)
+            # check_interne7_and_insert(data)  
+            # if(dt.minute==0):
+            #     if(dbWritten==False):
+            #         db.transfer_and_delete_data(db.local_conn_params, db.cloud_conn_params, db.local_table, db.cloud_table)
+            #         for pump in mqtt_obj['items']:     
+            #             # print("$$$$$====>",pump)
+            #             db.insert_record(pump)
+            #             if pump["item_id"] == "dieselPump":
+            #                db.insert_dieselpump_fuel_record(pump)
+            #             dbWritten = True
+            # else:
+            #     dbWritten = False
+
+            # In your main.py, update the pump insertion logic:
+
+            if dt.minute % 10 == 0:
+                if not dbWritten:
+                    # First transfer any local data to cloud
+                    db.transfer_and_delete_data(db.local_conn_params, db.cloud_conn_params, db.local_table, db.cloud_table)
+                    
+                    # Collect all pumps and find diesel pump if present
+                    all_pumps = []
+                    diesel_pump_data = None
+                    
+                    for pump in mqtt_obj['items']:
+                        all_pumps.append(pump)
+                        if pump["item_id"] == "dieselPump":
+                            diesel_pump_data = pump
+                    
+                    # Insert all pumps in a single batch
+                    if all_pumps:
+                        db.insert_pump_records_batch(all_pumps, diesel_pump_data)
+                    
+                    dbWritten = True
+                    
+                    # Optional: Close connections after batch insert
+                    db.close_connections()
+            else:
+                dbWritten = False
+
+
+
+            # print("mqtt json==",json.dumps(gvl.data_sendable_from_gvl))
+            if gvl.sendMqttData == True:
+                print("sending one mqtt data")
+                mqtt.publish(device_type['mqtt_topic'],json.dumps(gvl.data_sendable_from_gvl))
+                # print("mqtt==",gvl.data_sendable_from_gvl)
+                gvl.sendMqttData = False
+            # mqtt.publish(device_type['mqtt_topic'],json.dumps(data_sendable))
+
+            
+        time.sleep(0.01)
+
+# if ws.get_zone_data():
+plc.check_controller_availability()
+mqtt.connect()
+data_retrieval_repeater()
+input("")
+
