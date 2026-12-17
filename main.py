@@ -1,31 +1,139 @@
-from xmlrpc.client import TRANSPORT_ERROR
-import pyads
-import threading
-# import local_db as db
-# import web_service as ws
-import mqtt_service as mqtt
+import os
+import sys
 import json
+import time
+import threading
+from datetime import datetime
+import pyads
+import requests
+
+from app_logger import get_logger, flush_logs
 import gvl
 import plc
-import random
+import mqtt_service as mqtt
 import web_service as ws
-import requests
 import database as db
-from datetime import datetime
-import time
-# import local_to_aws_data_sync as syncer
 
-import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'telegram'))
-# print(sys.path)
+logger = get_logger("main")
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "telegram"))
+telegram_send_message = None
 try:
-    print("will try to import telegram")
+    logger.info("Attempting to import telegram_send_message")
     import telegram_send_message
-    print("telegram imported and connected")
+    logger.info("Telegram module imported and connected")
 except Exception as e:
-    print("Telegram Exception:")
-    print(e)
-    print("telegram exception ended")
+    logger.error("Failed to import telegram_send_message: %s", e, exc_info=True)
+
+
+def safe_send_telegram(message, image="pump.jpg", chat_id="-1003830730280"):
+    """Send a Telegram message safely without crashing if Telegram is unavailable."""
+    if telegram_send_message is None:
+        logger.warning("Telegram module not available; skipping message: %s", message[:80])
+        return False
+    try:
+        telegram_send_message.send_to_telegram(message, image, chat_id)
+        return True
+    except Exception as e:
+        logger.error("Failed to send Telegram message: %s", e, exc_info=True)
+        return False
+
+
+_plc_connections = {}
+_plc_lock = threading.Lock()
+_last_heartbeat = time.monotonic()
+_stop_event = threading.Event()
+WATCHDOG_TIMEOUT_SECONDS = 120
+MAX_CONSECUTIVE_LOOP_ERRORS = 10
+
+
+def get_plc_connection(net_id, port):
+    """Get an open pyads connection for net_id, reconnecting if needed."""
+    with _plc_lock:
+        conn = _plc_connections.get(net_id)
+        if conn is not None:
+            try:
+                if getattr(conn, "is_open", False):
+                    return conn
+            except Exception:
+                pass
+            try:
+                conn.close()
+            except Exception:
+                pass
+            _plc_connections.pop(net_id, None)
+
+        conn = pyads.Connection(net_id, port)
+        conn.open()
+        _plc_connections[net_id] = conn
+        logger.info("Opened PLC ADS connection to %s:%s", net_id, port)
+        return conn
+
+
+def reset_plc_connection(net_id):
+    """Close and remove a cached PLC connection so it will be reopened on next cycle."""
+    with _plc_lock:
+        conn = _plc_connections.pop(net_id, None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            logger.warning("Reset PLC ADS connection for %s", net_id)
+
+
+def close_all_plc_connections():
+    """Close all cached PLC connections."""
+    with _plc_lock:
+        for net_id, conn in list(_plc_connections.items()):
+            try:
+                conn.close()
+                logger.info("Closed PLC connection for %s", net_id)
+            except Exception as e:
+                logger.warning("Error closing PLC connection for %s: %s", net_id, e)
+        _plc_connections.clear()
+
+
+def cleanup_resources():
+    """Safely close PLC, database, and MQTT connections."""
+    close_all_plc_connections()
+    try:
+        db.close_connections()
+    except Exception as e:
+        logger.warning("Error closing DB connections during cleanup: %s", e)
+    try:
+        mqtt.disconnect()
+    except Exception as e:
+        logger.warning("Error disconnecting MQTT during cleanup: %s", e)
+    flush_logs()
+
+
+def restart_program(reason="Unhandled failure", delay=5):
+    """Cleanly close resources and restart the current Python process."""
+    logger.critical("Initiating self-restart in %ds. Reason: %s", delay, reason)
+    _stop_event.set()
+    cleanup_resources()
+    time.sleep(delay)
+    flush_logs()
+    try:
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    except Exception as e:
+        logger.critical("os.execv failed (%s); exiting with code 1 for batch supervisor restart", e)
+        flush_logs()
+        os._exit(1)
+
+
+def _watchdog_loop():
+    """Monitor main loop heartbeat and restart process if main loop hangs."""
+    logger.info("Watchdog thread started (timeout=%ds)", WATCHDOG_TIMEOUT_SECONDS)
+    while not _stop_event.is_set():
+        time.sleep(10)
+        if _stop_event.is_set():
+            break
+        elapsed = time.monotonic() - _last_heartbeat
+        if elapsed > WATCHDOG_TIMEOUT_SECONDS:
+            restart_program(reason=f"Watchdog timeout: main loop stalled for {elapsed:.1f}s")
+            break
 
 
 
@@ -180,25 +288,19 @@ def send_error_alert(item, param, start_time, error_code=0):
     
     try:
         ws.sendMail(subject, email_message, recipients)
-        print(f"✅ Error alert email sent for {device_name} - Error Code: {error_code}")
+        logger.info("Error alert email sent for %s - Error Code: %s", device_name, error_code)
     except Exception as e:
-        print(f"❌ Failed to send error email: {e}")
+        logger.error("Failed to send error email: %s", e, exc_info=True)
     
     # Telegram message
     telegram_message = f"⚠️ *{title}* ⚠️\n\n"
     telegram_message += f"*Pump:* {device_name}\n"
-    # telegram_message += f"*Error Code:* {error_code}\n"
     telegram_message += f"*Issue:* {description}\n\n"
-    # telegram_message += f"*Error Duration:* {elapsed:.1f} seconds\n"
-    # telegram_message += f"*Time Detected:* {formatted_hr_min}\n\n"
     telegram_message += f"🔧 Please investigate the issue immediately.\n\n"
     telegram_message += f"_{formatted_time}_"
     
-    try:
-        telegram_send_message.send_to_telegram(telegram_message, 'pump.jpg', "-1003830730280")
-        print(f"✅ Error alert telegram sent for {device_name} - Error Code: {error_code}")
-    except Exception as e:
-        print(f"❌ Failed to send error telegram: {e}")
+    if safe_send_telegram(telegram_message, 'pump.jpg', "-1003830730280"):
+        logger.info("Error alert telegram sent for %s - Error Code: %s", device_name, error_code)
     
     # Insert into database
     try:
@@ -206,7 +308,7 @@ def send_error_alert(item, param, start_time, error_code=0):
         db.insert_pump_trip_alert(alert_message, 1)
         mqtt.publish("centaurus_alerts", "new-alert-notification")
     except Exception as e:
-        print(f"❌ Failed to insert error alert to DB: {e}")
+        logger.error("Failed to insert error alert to DB: %s", e, exc_info=True)
 
 # Add this function to collect active error messages
 def get_active_error_for_pump(item_id):
@@ -221,63 +323,6 @@ def get_active_error_for_pump(item_id):
                 return error_message
     
     return None
-# Modify your data_retrieval_repeater function to include error messages in MQTT
-def data_retrieval_repeater():
-    global dbWritten
-    global web_send_counter
-    global web_send_threshold
-    global check_plc_connection
-    global connection_lost_mailsend
-    
-    while True:
-        dt = datetime.now()
-        current_time = datetime.now()
-        formatted_time = current_time.strftime("%a, %d %B %Y")
-        formatted_hr_min = current_time.strftime("%I:%M %p")
-        
-        complete_database_set = []
-        field_list = []
-        value_list = []
-
-        # Add errorMsg field to the main MQTT object
-        mqtt_obj = {
-            "device_type": gvl.parameter_list[0]["device_type"],
-            "items": [],
-            "errorMsg": []  # Add errorMsg array at root level
-        }
-
-        # ... (rest of your existing code for reading PLC data remains the same)
-        
-        for device_type in gvl.parameter_list:
-            # ... (your existing PLC reading code)
-            
-            for controller in gvl.parameter_list[0]["controllers"]:
-                # ... (your existing code)
-                
-                for item in controller['items']:
-                    # ... (your existing code for reading parameters)
-                    
-                    # After processing all parameters, collect active errors
-                    # You can also add errorMsg at item level if needed
-                    active_errors = get_active_error_messages()
-                    
-                    # If you want errorMsg at the root level (one array for all errors)
-                    mqtt_obj["errorMsg"] = active_errors
-                    
-                    # OR if you want errorMsg per item (uncomment below):
-                    # if active_errors:
-                    #     mqtt_item_data["errorMsg"] = active_errors
-                    
-                    # ... (rest of your existing code for building mqtt_obj)
-        
-        # When sending MQTT, the errorMsg will be included
-        if gvl.sendMqttData == True:
-            print("sending one mqtt data")
-            # The errorMsg is already in mqtt_obj
-            mqtt.publish(device_type['mqtt_topic'], json.dumps(gvl.data_sendable_from_gvl))
-            gvl.sendMqttData = False
-        
-        time.sleep(0.01)
 
 def send_resolution_notification(item, param, start_time, current_time):
     """Send resolution notification when error clears"""
@@ -301,11 +346,8 @@ def send_resolution_notification(item, param, start_time, current_time):
         telegram_message += f"🟢 The system has returned to normal operation. No further action is required at this time.\n\n"
         telegram_message += f"_{formatted_time}_"
         
-        try:
-            telegram_send_message.send_to_telegram(telegram_message, 'pump.jpg', "-1003830730280")
-            print(f"✅ Resolution telegram sent for {device_name}")
-        except Exception as e:
-            print(f"❌ Failed to send resolution telegram: {e}")
+        if safe_send_telegram(telegram_message, 'pump.jpg', "-1003830730280"):
+            logger.info("Resolution telegram sent for %s", device_name)
         
         # Optional email for resolution (uncomment if needed)
         """
@@ -325,86 +367,101 @@ def send_resolution_notification(item, param, start_time, current_time):
             db.insert_pump_trip_alert(f"{device_name} - {error_variable} error resolved after {elapsed:.1f} seconds", 3)
             mqtt.publish("centaurus_alerts", "new-alert-notification")
         except Exception as e:
-            print(f"❌ Failed to insert error resolution to DB: {e}")
+            logger.error("Failed to insert error resolution to DB: %s", e, exc_info=True)
+
+
+def read_tank_levels():
+    """Safely read overhead and underground domestic tank levels."""
+    levels = {
+        "oh1": "N/A",
+        "oh2": "N/A",
+        "ug1": "N/A",
+        "ug2": "N/A",
+    }
+    try:
+        tank_conn = get_plc_connection("192.168.20.69.1.1", gvl.controller_port)
+        levels["oh1"] = tank_conn.read_by_name("GVL.overheadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
+        levels["oh2"] = tank_conn.read_by_name("GVL.overheadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
+        levels["ug1"] = tank_conn.read_by_name("GVL.underGroundDomesticTankLevelPercentage1", pyads.PLCTYPE_INT)
+        levels["ug2"] = tank_conn.read_by_name("GVL.underGroundDomesticTankLevelPercentage2", pyads.PLCTYPE_INT)
+    except Exception as e:
+        logger.error("Failed to read tank levels from 192.168.20.69.1.1: %s", e, exc_info=True)
+        reset_plc_connection("192.168.20.69.1.1")
+    return levels
+
+
 def data_retrieval_repeater():
     global dbWritten
     global web_send_counter
     global web_send_threshold
     global check_plc_connection
     global connection_lost_mailsend
- 
+    global _last_heartbeat
 
-    while True:
-        dt = datetime.now()
-        current_time = datetime.now()
-        formatted_time = current_time.strftime("%a, %d %B %Y")
-        formatted_hr_min = current_time.strftime("%I:%M %p")
-        # print(web_send_counter)
-        
-        complete_database_set = []
-        field_list = []
-        value_list = []
+    consecutive_errors = 0
 
-        mqtt_obj = {"device_type" : gvl.parameter_list[0]["device_type"],"items" : []}
-      
-        for device_type in gvl.parameter_list:
-            # data_sendable = {
-            #     "device_type" : device_type["device_type"],
-            #     "data" : []
-            #     }
-
-
-            complete_database_data = []
-            # aqi_complete_database_data = []
-            try:
-
-                plc_connection_tank_level_overhead = pyads.Connection('192.168.20.69.1.1', gvl.controller_port)
-                plc_connection_tank_level_overhead.open()
-                plc_connection_tank_level_underground = pyads.Connection('192.168.20.69.1.1', gvl.controller_port)
-                plc_connection_tank_level_underground.open()
-                check_plc_connection = True
-                connection_lost_mailsend = False
-            except:
-                print("error in tank plc connection ----")
-                check_plc_connection = False
-
-            if  check_plc_connection == False and connection_lost_mailsend == False:
-                subject = "Centaurus Pump plc connection lost"
-                email_message = f"<html><body>"
-                # email_message += f"<h2 style='color:darkgreen'>Centaurus Pump</h2>"
-                email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
-                email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
-                email_message += f"<th colspan='3'>Pump communication status</th>"
-                email_message += f"</tr>"
-                email_message += f"<tr><td style='background-color:orange;color:#fff'><b>Octopus pump automation system has encountered a PLC error."
-                email_message += f"<br> please contact claypot personnel to investigate the issue.</b></td></tr>"
-                email_message += f"</table>"
-                email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
-                email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
-                email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
-                email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
-                email_message += f"</body></html>"
-
-                # subject = "Centaurus pump trip alert"
-                email_body = email_message
-                recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
-                
-                ws.sendMail(subject, email_body, recipients)
-                # telegram_message = f"{dynamic_content}"
-                telegram_message = f"Octopus pump automation system has encountered a sensor error in {tank}."
-                telegram_message += f"\n\nPlease operate the domestic and flushing water pump in manual mode."
-                telegram_message += f"Also, please contact claypot personnel to investigate the issue."
-                telegramImg = 'pump.jpg'
-                telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
-                connection_lost_mailsend = True
-
-            for controller in gvl.parameter_list[0]["controllers"]:
+    while not _stop_event.is_set():
+        _last_heartbeat = time.monotonic()
+        try:
+            dt = datetime.now()
+            current_time = datetime.now()
+            formatted_time = current_time.strftime("%a, %d %B %Y")
+            formatted_hr_min = current_time.strftime("%I:%M %p")
             
+            complete_database_set = []
+            field_list = []
+            value_list = []
 
-                    # print("==========>",controller['controller_net_id'])
-                    # print("Port ======",gvl.controller_port)
-                    plcObj = pyads.Connection(controller["controller_net_id"], gvl.controller_port)
-                    plcObj.open()
+            mqtt_obj = {"device_type" : gvl.parameter_list[0]["device_type"],"items" : []}
+          
+            for device_type in gvl.parameter_list:
+                complete_database_data = []
+                try:
+                    get_plc_connection('192.168.20.69.1.1', gvl.controller_port)
+                    check_plc_connection = True
+                    connection_lost_mailsend = False
+                except Exception as e:
+                    logger.error("Error in tank PLC connection (192.168.20.69.1.1): %s", e)
+                    reset_plc_connection('192.168.20.69.1.1')
+                    check_plc_connection = False
+
+                if check_plc_connection == False and connection_lost_mailsend == False:
+                    try:
+                        subject = "Centaurus Pump plc connection lost"
+                        email_message = f"<html><body>"
+                        email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+                        email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
+                        email_message += f"<th colspan='3'>Pump communication status</th>"
+                        email_message += f"</tr>"
+                        email_message += f"<tr><td style='background-color:orange;color:#fff'><b>Octopus pump automation system has encountered a PLC error."
+                        email_message += f"<br> please contact claypot personnel to investigate the issue.</b></td></tr>"
+                        email_message += f"</table>"
+                        email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+                        email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+                        email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+                        email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
+                        email_message += f"</body></html>"
+
+                        email_body = email_message
+                        recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
+                        
+                        ws.sendMail(subject, email_body, recipients)
+                        telegram_message = "Octopus pump automation system has encountered a sensor error in Tank Level PLC (192.168.20.69.1.1)."
+                        telegram_message += "\n\nPlease operate the domestic and flushing water pump in manual mode."
+                        telegram_message += " Also, please contact claypot personnel to investigate the issue."
+                        safe_send_telegram(telegram_message, 'pump.jpg', "-1003830730280")
+                        connection_lost_mailsend = True
+                    except Exception as notify_err:
+                        logger.error("Failed to send PLC connection lost notification: %s", notify_err, exc_info=True)
+
+                for controller in gvl.parameter_list[0]["controllers"]:
+                    controller_net_id = controller["controller_net_id"]
+                    try:
+                        plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+                    except Exception as conn_err:
+                        logger.error("Failed to connect to controller %s: %s", controller_net_id, conn_err, exc_info=True)
+                        reset_plc_connection(controller_net_id)
+                        continue
                     
 
                 
@@ -570,7 +627,7 @@ def data_retrieval_repeater():
                                         telegram_message = f"{dynamic_content}"
                                         telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
                                         telegramImg = 'pump.jpg'
-                                        telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                                        safe_send_telegram(telegram_message, telegramImg, "-1003830730280")
                                         
                                         hasPumpTripStatusChanged = True
                                         
@@ -639,17 +696,11 @@ def data_retrieval_repeater():
                                             
                                             # Continue with existing logic for tank level readings and Telegram
                                             rStatus += " switched ON"
-                                            overhead_domestic_tank_level1 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
-                                            print("overhead_domestic_tank_level1==>",overhead_domestic_tank_level1)
-
-                                            overhead_domestic_tank_level2 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
-                                            print("overhead_domestic_tank_level2==>",overhead_domestic_tank_level2)
-
-                                            underground_domestic_tank_level1 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage1", pyads.PLCTYPE_INT)
-                                            print("underground_domestic_tank_level1==>",underground_domestic_tank_level1)
-
-                                            underground_domestic_tank_level2 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage2", pyads.PLCTYPE_INT)
-                                            print("underground_domestic_tank_level2==>",underground_domestic_tank_level2)
+                                            tank_levels = read_tank_levels()
+                                            overhead_domestic_tank_level1 = tank_levels["oh1"]
+                                            overhead_domestic_tank_level2 = tank_levels["oh2"]
+                                            underground_domestic_tank_level1 = tank_levels["ug1"]
+                                            underground_domestic_tank_level2 = tank_levels["ug2"]
 
                                             telegram_message = f"{item['name']} {rStatus}"
                                             if not is_all_fire_pump : 
@@ -659,7 +710,7 @@ def data_retrieval_repeater():
                                                 telegram_message += f"\nUnderground domestic tank water level 2:- {underground_domestic_tank_level2}%"
                                             telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
                                             telegramImg = 'pump.jpg'
-                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                                            safe_send_telegram(telegram_message, telegramImg, "-1003830730280")
 
                                         elif(x == False and "Pump" in param["PLCVariableName"]):
                                             # Check if this is a fire pump (hydrant, diesel, booster, sprinkler)
@@ -706,14 +757,11 @@ def data_retrieval_repeater():
                                             
                                             # Continue with existing logic for tank level readings and Telegram
                                             rStatus += " switched OFF"
-                                            overhead_domestic_tank_level1 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
-                                            print("overhead_domestic_tank_level1==>",overhead_domestic_tank_level1)
-                                            overhead_domestic_tank_level2 = plc_connection_tank_level_overhead.read_by_name("GVL."+"overheadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
-                                            print("overhead_domestic_tank_level2==>",overhead_domestic_tank_level2)
-                                            underground_domestic_tank_level1 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage1", pyads.PLCTYPE_INT)
-                                            print("underground_domestic_tank_level1==>",underground_domestic_tank_level1)
-                                            underground_domestic_tank_level2 = plc_connection_tank_level_underground.read_by_name("GVL."+"underGroundDomesticTankLevelPercentage2", pyads.PLCTYPE_INT)
-                                            print("underground_domestic_tank_level2==>",underground_domestic_tank_level2)
+                                            tank_levels = read_tank_levels()
+                                            overhead_domestic_tank_level1 = tank_levels["oh1"]
+                                            overhead_domestic_tank_level2 = tank_levels["oh2"]
+                                            underground_domestic_tank_level1 = tank_levels["ug1"]
+                                            underground_domestic_tank_level2 = tank_levels["ug2"]
                                             
                                             telegram_message = f"{item['name']} {rStatus}"
                                             if not is_all_fire_pump:
@@ -724,7 +772,7 @@ def data_retrieval_repeater():
 
                                             telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
                                             telegramImg = 'pump.jpg'
-                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                                            safe_send_telegram(telegram_message, telegramImg, "-1003830730280")
 
                                         # Track if pump status changed for database insertion
                                         hasPumpActualRunStatusChanged = True
@@ -763,9 +811,7 @@ def data_retrieval_repeater():
 
                                             telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
                                             telegramImg = 'pump.jpg'
-                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
-
-                                            
+                                            safe_send_telegram(telegram_message, telegramImg, "-1003830730280")
 
                                         elif(x == False and "Feed" in param["PLCVariableName"]):
                                             rStatus += " switched OFF"
@@ -773,7 +819,7 @@ def data_retrieval_repeater():
 
                                             telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
                                             telegramImg = 'pump.jpg'
-                                            telegram_send_message.send_to_telegram(telegram_message, telegramImg, "-1003830730280")
+                                            safe_send_telegram(telegram_message, telegramImg, "-1003830730280")
                                             
                                      
                                         # print("item ==>,",item,item["id"])
@@ -797,8 +843,12 @@ def data_retrieval_repeater():
                                     item_table_data[param["columnName"]] = x
                                     field_list.append(param["columnName"])
                                     value_list.append(x)
+                            except pyads.ADSError as ads_err:
+                                logger.error("ADS error reading %s on %s: %s", param['PLCVariableName'], controller_net_id, ads_err)
+                                reset_plc_connection(controller_net_id)
+                                break
                             except Exception as e:
-                                 print(f"Error reading {param['PLCVariableName']}: {e}")
+                                logger.error("Error reading %s: %s", param['PLCVariableName'], e, exc_info=True)
 
                         # print("=+=+=>",mqtt_item_data)
 
@@ -902,45 +952,78 @@ def data_retrieval_repeater():
 
             if dt.minute % 10 == 0:
                 if not dbWritten:
-                    # First transfer any local data to cloud
-                    db.transfer_and_delete_data(db.local_conn_params, db.cloud_conn_params, db.local_table, db.cloud_table)
-                    
-                    # Collect all pumps and find diesel pump if present
-                    all_pumps = []
-                    diesel_pump_data = None
-                    
-                    for pump in mqtt_obj['items']:
-                        all_pumps.append(pump)
-                        if pump["item_id"] == "dieselPump":
-                            diesel_pump_data = pump
-                    
-                    # Insert all pumps in a single batch
-                    if all_pumps:
-                        db.insert_pump_records_batch(all_pumps, diesel_pump_data)
-                    
-                    dbWritten = True
-                    
-                    # Optional: Close connections after batch insert
-                    db.close_connections()
+                    try:
+                        # First transfer any local data to cloud
+                        db.transfer_and_delete_data(db.local_conn_params, db.cloud_conn_params, db.local_table, db.cloud_table)
+                        
+                        # Collect all pumps and find diesel pump if present
+                        all_pumps = []
+                        diesel_pump_data = None
+                        
+                        for pump in mqtt_obj['items']:
+                            all_pumps.append(pump)
+                            if pump["item_id"] == "dieselPump":
+                                diesel_pump_data = pump
+                        
+                        # Insert all pumps in a single batch
+                        if all_pumps:
+                            db.insert_pump_records_batch(all_pumps, diesel_pump_data)
+                        
+                        dbWritten = True
+                        
+                        # Optional: Close connections after batch insert
+                        db.close_connections()
+                    except Exception as db_err:
+                        logger.error("Error during 10-minute DB batch sync: %s", db_err, exc_info=True)
             else:
                 dbWritten = False
 
-
-
-            # print("mqtt json==",json.dumps(gvl.data_sendable_from_gvl))
             if gvl.sendMqttData == True:
-                print("sending one mqtt data")
-                mqtt.publish(device_type['mqtt_topic'],json.dumps(gvl.data_sendable_from_gvl))
-                # print("mqtt==",gvl.data_sendable_from_gvl)
-                gvl.sendMqttData = False
-            # mqtt.publish(device_type['mqtt_topic'],json.dumps(data_sendable))
+                try:
+                    logger.info("Sending MQTT data to topic '%s'", device_type['mqtt_topic'])
+                    mqtt.publish(device_type['mqtt_topic'], json.dumps(gvl.data_sendable_from_gvl))
+                    gvl.sendMqttData = False
+                except Exception as mqtt_err:
+                    logger.error("Error publishing MQTT data: %s", mqtt_err, exc_info=True)
 
-            
+            consecutive_errors = 0
+        except Exception as loop_err:
+            consecutive_errors += 1
+            logger.error(
+                "Unhandled error in data_retrieval_repeater iteration (%d/%d): %s",
+                consecutive_errors,
+                MAX_CONSECUTIVE_LOOP_ERRORS,
+                loop_err,
+                exc_info=True,
+            )
+            if consecutive_errors >= MAX_CONSECUTIVE_LOOP_ERRORS:
+                restart_program(
+                    reason=f"Exceeded {MAX_CONSECUTIVE_LOOP_ERRORS} consecutive loop errors: {loop_err}"
+                )
+            time.sleep(2)
+
         time.sleep(0.01)
 
-# if ws.get_zone_data():
-plc.check_controller_availability()
-mqtt.connect()
-data_retrieval_repeater()
-input("")
+
+def main():
+    logger.info("Starting Centaurus Pump Automation Service (PID=%s)", os.getpid())
+    watchdog_thread = threading.Thread(target=_watchdog_loop, name="WatchdogThread", daemon=True)
+    watchdog_thread.start()
+
+    try:
+        plc.check_controller_availability()
+        mqtt.connect()
+        data_retrieval_repeater()
+    except KeyboardInterrupt:
+        logger.info("Shutdown requested via KeyboardInterrupt")
+        _stop_event.set()
+        cleanup_resources()
+        sys.exit(0)
+    except Exception as e:
+        logger.critical("Fatal error in main(): %s", e, exc_info=True)
+        restart_program(reason=f"Fatal error in main(): {e}")
+
+
+if __name__ == "__main__":
+    main()
 

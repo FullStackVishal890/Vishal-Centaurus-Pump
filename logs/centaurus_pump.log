@@ -1,0 +1,14 @@
+2026-12-17 12:27:31 | INFO     | verify | <module>:1 | Test info ✅
+2026-12-17 12:27:31 | ERROR    | verify | <module>:1 | Test error ❌
+2026-12-17 12:28:36 | CRITICAL | gvl | <module>:45 | Configuration file not found at C:\Vishal\Centaurus\config.json
+2026-12-17 12:28:36 | CRITICAL | uncaught | handle_exception:92 | Uncaught exception
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import app_logger, web_service, database_mongo, mqtt_service; print('Imports OK')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Vishal\Centaurus\centaurusPump\web_service.py", line 3, in <module>
+    import gvl
+  File "C:\Vishal\Centaurus\centaurusPump\gvl.py", line 41, in <module>
+    with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Vishal\\Centaurus\\config.json'

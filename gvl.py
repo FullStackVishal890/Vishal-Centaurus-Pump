@@ -1,6 +1,9 @@
 import json
 import pyads
 import os
+from app_logger import get_logger
+
+logger = get_logger(__name__)
 
 client_id = 15
 location_id=7
@@ -33,17 +36,28 @@ CONFIG_JSON_PATH = os.path.join(PARENT_DIR, "config.json")
 
 
 # Load configuration
-with open(CONFIG_JSON_PATH, "r") as file:
-    config = json.load(file)
+config = {}
+try:
+    with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
+        config = json.load(file)
+    logger.info("External configuration loaded successfully from %s", CONFIG_JSON_PATH)
+except FileNotFoundError:
+    logger.critical("Configuration file not found at %s", CONFIG_JSON_PATH)
+    raise
+except Exception as e:
+    logger.critical("Failed to load configuration from %s: %s", CONFIG_JSON_PATH, e, exc_info=True)
+    raise
 
 
 # ============================================================
 # MQTT CONFIGURATION
 # ============================================================
 
-mqtt_broker_details = config["mqtt"]
-
-print("✅ MQTT configuration loaded successfully")
+mqtt_broker_details = config.get("mqtt", {})
+if not mqtt_broker_details:
+    logger.warning("MQTT configuration ('mqtt') is missing or empty in config.json")
+else:
+    logger.info("MQTT configuration loaded successfully")
 
 data_sendable_from_gvl = {
                 "device_type" : "pumps",
