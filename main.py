@@ -1006,16 +1006,14 @@ def data_retrieval_repeater():
 
 
 def main():
-    global _last_heartbeat
     logger.info("Starting Centaurus Pump Automation Service (PID=%s)", os.getpid())
     db.init_local_db()
+    watchdog_thread = threading.Thread(target=_watchdog_loop, name="WatchdogThread", daemon=True)
+    watchdog_thread.start()
 
     try:
         plc.check_controller_availability()
         mqtt.connect()
-        _last_heartbeat = time.monotonic()
-        watchdog_thread = threading.Thread(target=_watchdog_loop, name="WatchdogThread", daemon=True)
-        watchdog_thread.start()
         data_retrieval_repeater()
     except KeyboardInterrupt:
         logger.info("Shutdown requested via KeyboardInterrupt")
