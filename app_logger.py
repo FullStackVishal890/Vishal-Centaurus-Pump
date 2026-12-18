@@ -1,3 +1,4 @@
+import ctypes
 import logging
 import os
 import sys
@@ -11,8 +12,87 @@ ERROR_LOG_FILE = os.path.join(LOG_DIR, "centaurus_pump_error.log")
 LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(funcName)s:%(lineno)d | %(message)s"
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
+ANSI_GREEN = "\033[32m"
+ANSI_YELLOW = "\033[33m"
+ANSI_RED = "\033[31m"
+ANSI_RESET = "\033[0m"
+
 _logging_initialized = False
 _init_lock = threading.Lock()
+_vt_enabled = False
+
+
+def _enable_windows_vt_mode():
+    """Safely enable ANSI virtual terminal processing on Windows consoles."""
+    global _vt_enabled
+    if _vt_enabled or os.name != "nt":
+        _vt_enabled = True
+        return True
+    try:
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        if handle and handle != -1:
+            mode = ctypes.c_uint32()
+            if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+                if kernel32.SetConsoleMode(handle, mode.value | 0x0004):
+                    _vt_enabled = True
+                    return True
+    except Exception:
+        pass
+    try:
+        import colorama
+        colorama.just_fix_windows_console()
+        _vt_enabled = True
+        return True
+    except Exception:
+        pass
+    try:
+        os.system("")
+        _vt_enabled = True
+        return True
+    except Exception:
+        return False
+
+
+class ColorConsoleFormatter(logging.Formatter):
+    """Console-only formatter applying GREEN/YELLOW/RED ANSI status colours.
+
+    GREEN  = success (PLC/MQTT/MySQL connected, SQLite ready, sync OK, Telegram sent)
+    YELLOW = warning / retrying (MQTT retry, DB retry, publish skipped)
+    RED    = error / failure (PLC unavailable, sync failed, watchdog restart)
+    """
+
+    _SUCCESS_KEYWORDS = (
+        "connected",
+        "ready",
+        "saved",
+        "pushed",
+        "synced",
+        "sent",
+        "restored",
+        "initialized",
+        "succeeded",
+    )
+
+    def format(self, record):
+        text = super().format(record)
+        color = getattr(record, "status_color", None)
+        if color == "green":
+            return f"{ANSI_GREEN}{text}{ANSI_RESET}"
+        if color == "yellow":
+            return f"{ANSI_YELLOW}{text}{ANSI_RESET}"
+        if color == "red":
+            return f"{ANSI_RED}{text}{ANSI_RESET}"
+
+        if record.levelno >= logging.ERROR:
+            return f"{ANSI_RED}{text}{ANSI_RESET}"
+        if record.levelno >= logging.WARNING:
+            return f"{ANSI_YELLOW}{text}{ANSI_RESET}"
+        if record.levelno == logging.INFO:
+            msg_lower = record.getMessage().lower()
+            if any(kw in msg_lower for kw in self._SUCCESS_KEYWORDS) and "disconnected" not in msg_lower and "failed" not in msg_lower:
+                return f"{ANSI_GREEN}{text}{ANSI_RESET}"
+        return text
 
 
 class SafeStreamHandler(logging.StreamHandler):
@@ -47,34 +127,36 @@ def setup_logging(level=logging.INFO):
 
         # Avoid duplicate handlers if called more than once
         if not root_logger.handlers:
-            formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
+            plain_formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
+            _enable_windows_vt_mode()
+            console_formatter = ColorConsoleFormatter(LOG_FORMAT, datefmt=DATE_FORMAT)
 
-            # Main rotating log file (all INFO+ logs)
+            # Main rotating log file (plain text, 5 MB x 5 backups)
             app_handler = RotatingFileHandler(
                 APP_LOG_FILE,
-                maxBytes=10 * 1024 * 1024,  # 10 MB
-                backupCount=15,
+                maxBytes=5 * 1024 * 1024,  # 5 MB
+                backupCount=5,
                 encoding="utf-8",
             )
             app_handler.setLevel(level)
-            app_handler.setFormatter(formatter)
+            app_handler.setFormatter(plain_formatter)
             root_logger.addHandler(app_handler)
 
-            # Dedicated error rotating log file (ERROR+ logs)
+            # Dedicated error rotating log file (plain text, 5 MB x 5 backups)
             error_handler = RotatingFileHandler(
                 ERROR_LOG_FILE,
-                maxBytes=10 * 1024 * 1024,  # 10 MB
-                backupCount=15,
+                maxBytes=5 * 1024 * 1024,  # 5 MB
+                backupCount=5,
                 encoding="utf-8",
             )
             error_handler.setLevel(logging.ERROR)
-            error_handler.setFormatter(formatter)
+            error_handler.setFormatter(plain_formatter)
             root_logger.addHandler(error_handler)
 
-            # Console handler
+            # Console handler with ANSI colour formatting
             console_handler = SafeStreamHandler(sys.stdout)
             console_handler.setLevel(level)
-            console_handler.setFormatter(formatter)
+            console_handler.setFormatter(console_formatter)
             root_logger.addHandler(console_handler)
 
         _install_exception_hooks()

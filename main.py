@@ -459,7 +459,14 @@ def data_retrieval_repeater():
 
     consecutive_errors = 0
     last_summary_monotonic = 0.0
+    last_dummy_save_monotonic = 0.0
     controller_statuses = {}
+    controller_name_map = {}
+    for dev in getattr(gvl, "parameter_list", []) or []:
+        for ctrl in dev.get("controllers", []) or []:
+            nid = ctrl.get("controller_net_id")
+            if nid:
+                controller_name_map[nid] = ctrl.get("controller_name", nid)
 
     while not _stop_event.is_set():
         _last_heartbeat = time.monotonic()
@@ -1047,34 +1054,58 @@ def data_retrieval_repeater():
 
             # In your main.py, update the pump insertion logic:
 
-            if dt.minute % 10 == 0 or (is_dummy and not dbWritten):
+            # Save rule:
+            # - Production (USE_DUMMY_DATA=False): save full snapshot to SQLite every 10 minutes (dt.minute % 10 == 0)
+            #   plus immediate saves on pump trip/actual/auto status changes above.
+            # - Dummy mode (USE_DUMMY_DATA=True): save every 60 seconds for end-to-end pipeline verification.
+            should_save_batch = False
+            if is_dummy:
+                if (now_mono - last_dummy_save_monotonic) >= 60.0:
+                    should_save_batch = True
+                    last_dummy_save_monotonic = now_mono
+            elif dt.minute % 10 == 0:
                 if not dbWritten:
-                    try:
-                        # Collect all pumps and find diesel pump if present
-                        all_pumps = []
-                        diesel_pump_data = None
-
-                        for pump in mqtt_obj['items']:
-                            all_pumps.append(pump)
-                            if pump["item_id"] == "dieselPump":
-                                diesel_pump_data = pump
-
-                        # Save locally first (synced=0) and signal background cloud sync worker
-                        if all_pumps:
-                            db.insert_pump_records_batch(all_pumps, diesel_pump_data)
-
-                        dbWritten = True
-                    except Exception as db_err:
-                        logger.error("Error during DB batch save: %s", db_err, exc_info=True)
+                    should_save_batch = True
+                    dbWritten = True
             else:
                 dbWritten = False
 
+            if should_save_batch:
+                try:
+                    pumps_by_ctrl = {}
+                    diesel_by_ctrl = {}
+                    for pump in mqtt_obj['items']:
+                        nid = pump.get("controller_net_id", "")
+                        pumps_by_ctrl.setdefault(nid, []).append(pump)
+                        if pump.get("item_id") == "dieselPump":
+                            diesel_by_ctrl[nid] = pump
+
+                    # Persist each controller's records to local SQLite first (isolated per controller)
+                    saved_any = False
+                    for nid, ctrl_pumps in pumps_by_ctrl.items():
+                        ctrl_name = controller_name_map.get(nid, nid or "unknown")
+                        if db.insert_pump_records_batch(
+                            ctrl_pumps,
+                            diesel_by_ctrl.get(nid),
+                            trigger_sync=False,
+                            controller_name=ctrl_name,
+                        ):
+                            saved_any = True
+                    if saved_any:
+                        db._sync_trigger_event.set()
+                except Exception as db_err:
+                    logger.error("Error during DB batch save: %s", db_err, exc_info=True)
+
+            # Publish to MQTT AFTER SQLite persistence; MQTT errors never block DB saves
             if gvl.sendMqttData == True:
                 try:
-                    if mqtt.is_configured():
+                    if mqtt.is_configured() and mqtt.is_connected():
                         mqtt_topic = gvl.parameter_list[0].get('mqtt_topic', 'centauruspumps') if gvl.parameter_list else 'centauruspumps'
                         logger.info("Sending MQTT data to topic '%s'", mqtt_topic)
                         mqtt.publish(mqtt_topic, json.dumps(gvl.data_sendable_from_gvl))
+                    elif mqtt.is_configured():
+                        mqtt_topic = gvl.parameter_list[0].get('mqtt_topic', 'centauruspumps') if gvl.parameter_list else 'centauruspumps'
+                        mqtt.publish(mqtt_topic, "")  # triggers 1/min rate-limited skip warning
                     gvl.sendMqttData = False
                 except Exception as mqtt_err:
                     logger.error("Error publishing MQTT data: %s", mqtt_err, exc_info=True)
@@ -1084,19 +1115,26 @@ def data_retrieval_repeater():
                 stats = db.get_local_db_stats()
                 db_status = db.get_db_status_summary()
                 pending_total = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
-                db_state_str = (
-                    f"DOWN(attempts={db_status['retry_attempts']}, down={int(db_status['down_seconds'])}s)"
-                    if db_status["down"]
-                    else ("OK" if db_status["configured"] else "UNCONFIGURED")
-                )
+                synced_total = stats["pumps_synced"] + stats["fuel_synced"] + stats["alerts_synced"]
+                local_db_str = "OK" if db_status.get("local_ok", True) else "ERROR"
+                if not db_status["configured"]:
+                    cloud_db_str = "NOT_CONFIGURED"
+                elif db_status["down"]:
+                    cloud_db_str = f"DOWN(attempts={db_status['retry_attempts']}, down={int(db_status['down_seconds'])}s)"
+                elif db_status.get("connected"):
+                    cloud_db_str = "CONNECTED"
+                else:
+                    cloud_db_str = "IDLE"
                 logger.info(
-                    "HEARTBEAT | pending_rows=%d (pumps=%d, fuel=%d, alerts=%d) | last_sync=%s | db=%s | mqtt=%s | controllers=%s",
+                    "HEARTBEAT | local_db=%s | cloud_db=%s | last_sync=%s | pending_rows=%d (pumps=%d, fuel=%d, alerts=%d) | synced_rows=%d | mqtt=%s | controllers=%s",
+                    local_db_str,
+                    cloud_db_str,
+                    db_status["last_sync_str"],
                     pending_total,
                     stats["pumps_pending"],
                     stats["fuel_pending"],
                     stats["alerts_pending"],
-                    db_status["last_sync_str"],
-                    db_state_str,
+                    synced_total,
                     mqtt.get_status(),
                     controller_statuses,
                 )
@@ -1145,7 +1183,16 @@ def main():
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, _handle_shutdown_signal)
 
-    db.init_local_db()
+    local_ready = db.init_local_db()
+    db_info = db.get_masked_cloud_db_info()
+    logger.info(
+        "Cloud DB target (masked): host=%s | port=%s | database=%s | table=%s",
+        db_info["host"],
+        db_info["port"],
+        db_info["database"],
+        db_info["table"],
+    )
+    cloud_ok = db.test_cloud_connection_at_startup()
     db.start_cloud_sync_worker()
     watchdog_thread = threading.Thread(target=_watchdog_loop, name="WatchdogThread", daemon=True)
     watchdog_thread.start()
@@ -1155,7 +1202,33 @@ def main():
             logger.info("Shutdown requested before controller became available.")
             cleanup_resources()
             return
-        mqtt.connect(stop_event=_stop_event, background=True)
+        mqtt_ok = mqtt.connect(stop_event=_stop_event, background=True)
+
+        total_ctrls = sum(len(d.get("controllers", [])) for d in (getattr(gvl, "parameter_list", []) or []))
+        is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+        plc_banner = f"DUMMY MODE ({total_ctrls}/{total_ctrls} simulated)" if is_dummy else f"{total_ctrls}/{total_ctrls} connected"
+        cloud_banner = (
+            "NOT CONFIGURED"
+            if not db.is_cloud_db_configured()
+            else ("CONNECTED" if cloud_ok else "DOWN (retrying every 120s)")
+        )
+        mqtt_banner = "CONNECTED" if (mqtt_ok and mqtt.is_connected()) else "DISCONNECTED (retrying)"
+
+        logger.info("================ STARTUP SUMMARY ================")
+        logger.info("PLC controllers : %s", plc_banner, extra={"status_color": "green" if total_ctrls > 0 else "red"})
+        logger.info("Local SQLite    : %s", "READY" if local_ready else "ERROR", extra={"status_color": "green" if local_ready else "red"})
+        logger.info(
+            "Cloud MySQL     : %s",
+            cloud_banner,
+            extra={"status_color": "green" if cloud_ok else ("yellow" if db.is_cloud_db_configured() else "red")},
+        )
+        logger.info(
+            "MQTT            : %s",
+            mqtt_banner,
+            extra={"status_color": "green" if (mqtt_ok and mqtt.is_connected()) else "yellow"},
+        )
+        logger.info("=================================================")
+
         data_retrieval_repeater()
         logger.info("Main loop exited cleanly; cleaning up resources.")
         cleanup_resources()

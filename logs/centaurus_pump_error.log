@@ -94,3 +94,4 @@ Traceback (most recent call last):
     raise AssertionError(message)
 AssertionError: Expected safe_send_telegram to return False without bot token
 2026-12-18 11:57:54 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:59:54 India Standard Time (in 120s).
+2026-12-18 12:36:39 | ERROR    | database | _record_cloud_failure:140 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 12:38:39 India Standard Time (in 120s).

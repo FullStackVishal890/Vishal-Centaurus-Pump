@@ -45,6 +45,8 @@ _memory_buffer_lock = threading.Lock()
 _retry_state_lock = threading.Lock()
 _last_cloud_attempt_monotonic = None
 _cloud_db_down = False
+_cloud_db_connected = False
+_local_db_ok = True
 _cloud_retry_attempts = 0
 _cloud_down_since_monotonic = None
 _last_sync_success_dt = None
@@ -93,9 +95,36 @@ def _can_attempt_cloud_db():
         return elapsed >= _get_retry_interval()
 
 
+def _mask_host(host):
+    """Mask host string for safe logging (keep prefix and TLD/suffix)."""
+    h = str(host or "").strip()
+    if not h:
+        return "<not_configured>"
+    if len(h) <= 8:
+        return h[:2] + "***"
+    parts = h.split(".")
+    if len(parts) >= 3:
+        return f"{parts[0][:6]}***.***.{parts[-2]}.{parts[-1]}"
+    return h[:4] + "***" + h[-4:]
+
+
+def get_masked_cloud_db_info():
+    """Return masked cloud DB host, port, database name, and exact target pumps table."""
+    cfg = dict(getattr(gvl, "cloud_db_config", None) or cloud_conn_params or {})
+    tables = getattr(gvl, "cloud_db_tables", {}) or {}
+    return {
+        "host": _mask_host(cfg.get("host", "")),
+        "port": cfg.get("port", 3306),
+        "database": cfg.get("database", "") or "<not_configured>",
+        "table": tables.get("pumps", cloud_table),
+        "fuel_table": tables.get("fuel", "centaurusDieselpumpFuel"),
+        "alerts_table": tables.get("alerts", "centaurus_alerts"),
+    }
+
+
 def _record_cloud_failure(err_msg):
     """Record cloud DB failure and log next retry wall-clock time."""
-    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_error
+    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_db_connected, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_error
     interval = _get_retry_interval()
     now_mono = time.monotonic()
     with _retry_state_lock:
@@ -103,6 +132,7 @@ def _record_cloud_failure(err_msg):
         if not _cloud_db_down:
             _cloud_down_since_monotonic = now_mono
         _cloud_db_down = True
+        _cloud_db_connected = False
         _cloud_retry_attempts += 1
         attempt_no = _cloud_retry_attempts
         _last_sync_error = str(err_msg)
@@ -118,11 +148,12 @@ def _record_cloud_failure(err_msg):
 
 def _record_cloud_success():
     """Clear cloud DB down state and log recovery if it was previously down."""
-    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_success_dt, _last_sync_error
+    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_db_connected, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_success_dt, _last_sync_error
     with _retry_state_lock:
         was_down = _cloud_db_down
         prev_attempts = _cloud_retry_attempts
         _cloud_db_down = False
+        _cloud_db_connected = True
         _cloud_retry_attempts = 0
         _cloud_down_since_monotonic = None
         _last_cloud_attempt_monotonic = time.monotonic()
@@ -133,13 +164,15 @@ def _record_cloud_success():
 
 
 def get_db_status_summary():
-    """Return a dict summarizing cloud DB state, retry attempts, and last sync time."""
+    """Return a dict summarizing local/cloud DB state, retry attempts, and last sync time."""
     with _retry_state_lock:
         down_seconds = 0.0
         if _cloud_db_down and _cloud_down_since_monotonic is not None:
             down_seconds = max(0.0, time.monotonic() - _cloud_down_since_monotonic)
         return {
+            "local_ok": _local_db_ok,
             "configured": is_cloud_db_configured(),
+            "connected": _cloud_db_connected,
             "down": _cloud_db_down,
             "retry_attempts": _cloud_retry_attempts,
             "down_seconds": down_seconds,
@@ -176,11 +209,46 @@ def _open_local_conn(db_path=None):
             pass
 
 
+def _backfill_controller_net_id(conn):
+    """Backfill NULL/empty controller_net_id in local SQLite from gvl.parameter_list mapping."""
+    pump_to_ctrl = {}
+    try:
+        for dev in getattr(gvl, "parameter_list", []) or []:
+            for ctrl in dev.get("controllers", []) or []:
+                net_id = str(ctrl.get("controller_net_id") or "").strip()
+                if not net_id:
+                    continue
+                for item in ctrl.get("items", []) or []:
+                    item_id = str(item.get("id") or "").strip()[:45]
+                    if item_id:
+                        pump_to_ctrl[item_id] = net_id
+    except Exception:
+        return
+
+    if not pump_to_ctrl:
+        return
+
+    cur = conn.execute(
+        "SELECT DISTINCT pump_id FROM local_centaurus_water_pumps WHERE controller_net_id IS NULL OR controller_net_id = ''"
+    )
+    missing_ids = [r[0] for r in cur.fetchall() if r[0] in pump_to_ctrl]
+    for pid in missing_ids:
+        conn.execute(
+            "UPDATE local_centaurus_water_pumps SET controller_net_id = ? "
+            "WHERE pump_id = ? AND (controller_net_id IS NULL OR controller_net_id = '')",
+            (pump_to_ctrl[pid], pid),
+        )
+    if missing_ids:
+        logger.info("Backfilled controller_net_id for %d pump_id(s) in local SQLite", len(missing_ids))
+
+
 def init_local_db(db_path=None):
     """Initialize local SQLite database and create required tables if they do not exist."""
+    global _local_db_ok
     target_path = db_path or _get_active_sqlite_path()
     with _local_db_lock:
         if target_path in _initialized_db_paths and os.path.exists(target_path):
+            _local_db_ok = True
             return True
         try:
             with _open_local_conn(target_path) as conn:
@@ -231,11 +299,14 @@ def init_local_db(db_path=None):
                 _ensure_column(conn, "local_centaurus_water_pumps", "controller_net_id", "TEXT DEFAULT ''")
                 _ensure_synced_column(conn, "local_centaurus_diesel_fuel")
                 _ensure_synced_column(conn, "local_centaurus_alerts")
+                _backfill_controller_net_id(conn)
                 conn.commit()
             _initialized_db_paths.add(target_path)
+            _local_db_ok = True
             logger.info("Local SQLite database initialized at %s", target_path)
             return True
         except Exception as e:
+            _local_db_ok = False
             logger.error("Failed to initialize local SQLite database (%s): %s", target_path, e, exc_info=True)
             return False
 
@@ -268,12 +339,60 @@ def get_cloud_connection():
             params.setdefault("charset", "utf8mb4")
             _cloud_connection = mysql.connector.connect(**params)
             _record_cloud_success()
-            logger.info("Created new cloud database connection")
+            logger.info(
+                "Cloud MySQL: connected (%s:%s/%s -> %s)",
+                _mask_host(params.get("host")),
+                params.get("port", 3306),
+                params.get("database", ""),
+                getattr(gvl, "cloud_db_tables", {}).get("pumps", cloud_table),
+            )
             return _cloud_connection
         except Exception as e:
             _cloud_connection = None
             _record_cloud_failure(str(e))
             return None
+
+
+def test_cloud_connection_at_startup():
+    """Verify cloud MySQL connectivity and table schema at startup (non-fatal)."""
+    if not is_cloud_db_configured():
+        return False
+    is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+    dummy_sync_cloud = os.environ.get("CENTAURUS_DUMMY_SYNC_CLOUD", "false").strip().lower() in ("1", "true", "yes")
+    if is_dummy and not dummy_sync_cloud:
+        return False
+
+    params = dict(gvl.cloud_db_config or cloud_conn_params)
+    params.setdefault("connection_timeout", 10)
+    params.setdefault("charset", "utf8mb4")
+    tables_cfg = getattr(gvl, "cloud_db_tables", {})
+    pumps_tbl = tables_cfg.get("pumps", cloud_table)
+    fuel_tbl = tables_cfg.get("fuel", "centaurusDieselpumpFuel")
+    alerts_tbl = tables_cfg.get("alerts", "centaurus_alerts")
+
+    conn = None
+    try:
+        conn = mysql.connector.connect(**params)
+        ensure_cloud_tables(conn, pumps_tbl, fuel_tbl, alerts_tbl)
+        _record_cloud_success()
+        logger.info(
+            "Cloud MySQL: connected (%s:%s/%s -> %s)",
+            _mask_host(params.get("host")),
+            params.get("port", 3306),
+            params.get("database", ""),
+            pumps_tbl,
+        )
+        return True
+    except Exception as e:
+        _record_cloud_failure(str(e))
+        return False
+    finally:
+        if conn is not None:
+            try:
+                if conn.is_connected():
+                    conn.close()
+            except Exception:
+                pass
 
 
 def get_local_connection():
@@ -420,8 +539,9 @@ def get_local_db_stats():
     return stats
 
 
-def insert_pump_batch_to_local(pump_list, diesel_pump_data=None):
+def insert_pump_batch_to_local(pump_list, diesel_pump_data=None, controller_name=None):
     """Insert batch of pump records and diesel fuel record to local SQLite database."""
+    global _local_db_ok
     timestamp = _format_dt()
     pump_values = []
     failed_pumps = []
@@ -487,10 +607,20 @@ def insert_pump_batch_to_local(pump_list, diesel_pump_data=None):
                         )
 
                     connection.commit()
+            _local_db_ok = True
 
             if failed_pumps:
                 logger.warning("Skipped %d pumps due to preparation errors: %s", len(failed_pumps), failed_pumps)
 
+            fuel_saved = 1 if fuel_tuple is not None else 0
+            total_saved = len(pump_values) + fuel_saved
+            logger.info(
+                "SQLite: saved %d rows (pumps=%d, fuel=%d, alerts=0) for %s",
+                total_saved,
+                len(pump_values),
+                fuel_saved,
+                controller_name or "all",
+            )
             stats = get_local_db_stats()
             logger.info(
                 "Local DB counts (%s): pumps[stored=%d, pending=%d, synced=%d], fuel[stored=%d, pending=%d, synced=%d]",
@@ -500,6 +630,7 @@ def insert_pump_batch_to_local(pump_list, diesel_pump_data=None):
             )
             return True
         except Exception as e:
+            _local_db_ok = False
             logger.error("Error in local SQLite batch insert (%s); buffering in memory: %s", e, exc_info=True)
             with _memory_buffer_lock:
                 for rec in pump_values:
@@ -527,11 +658,18 @@ def insert_pump_batch_to_cloud(pump_list, diesel_pump_data=None):
 
             cursor = connection.cursor()
             timestamp = _format_dt()
+            target_cloud_table = getattr(gvl, "cloud_db_tables", {}).get("pumps", cloud_table)
+            ensure_cloud_tables(
+                connection,
+                target_cloud_table,
+                getattr(gvl, "cloud_db_tables", {}).get("fuel", "centaurusDieselpumpFuel"),
+                getattr(gvl, "cloud_db_tables", {}).get("alerts", "centaurus_alerts"),
+            )
 
-            sql_pump = """
-                INSERT INTO centaurus_water_pumps
-                (pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            sql_pump = f"""
+                INSERT INTO `{target_cloud_table}`
+                (pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, controller_net_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
 
             pump_values = []
@@ -539,7 +677,8 @@ def insert_pump_batch_to_cloud(pump_list, diesel_pump_data=None):
 
             for pump in pump_list:
                 try:
-                    pump_values.append(_extract_pump_tuple(pump, timestamp)[:8])
+                    t = _extract_pump_tuple(pump, timestamp)
+                    pump_values.append((*t[:8], t[8] or None))
                 except Exception as e:
                     pump_id = pump.get("item_id", pump.get("id", "unknown"))
                     logger.warning("Failed to prepare pump %s: %s", pump_id, e)
@@ -617,14 +756,14 @@ def insert_pump_batch_to_cloud(pump_list, diesel_pump_data=None):
                     pass
 
 
-def insert_pump_records_batch(pump_list, diesel_pump_data=None, trigger_sync=True):
+def insert_pump_records_batch(pump_list, diesel_pump_data=None, trigger_sync=True, controller_name=None):
     """
     Local-first persistence:
     1. Save pump & diesel fuel records to local SQLite DB with synced=0.
     2. Signal background cloud sync worker (non-blocking).
     """
-    logger.info("Saving %d pump records locally before cloud sync", len(pump_list))
-    local_saved = insert_pump_batch_to_local(pump_list, diesel_pump_data)
+    logger.debug("Saving %d pump records locally before cloud sync", len(pump_list))
+    local_saved = insert_pump_batch_to_local(pump_list, diesel_pump_data, controller_name=controller_name)
     if local_saved and trigger_sync:
         _sync_trigger_event.set()
     return local_saved
@@ -667,7 +806,7 @@ def cleanup_old_synced_records(retention_days=None):
 
 
 def ensure_cloud_tables(cloud_conn, pumps_table, fuel_table, alerts_table):
-    """Verify required cloud MySQL tables exist, creating any missing table with codebase schema."""
+    """Verify required cloud MySQL tables and columns exist, creating/migrating idempotently."""
     key = (pumps_table, fuel_table, alerts_table)
     if key in _verified_cloud_tables:
         return
@@ -683,6 +822,7 @@ def ensure_cloud_tables(cloud_conn, pumps_table, fuel_table, alerts_table):
                 `DP_status` tinyint NOT NULL,
                 `actual_status` tinyint NOT NULL,
                 `auto` tinyint NOT NULL DEFAULT '0',
+                `controller_net_id` varchar(64) DEFAULT NULL,
                 PRIMARY KEY (`id`),
                 KEY `idx_centaurus_pump_dt` (`pump_id`, `dt`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
@@ -717,6 +857,19 @@ def ensure_cloud_tables(cloud_conn, pumps_table, fuel_table, alerts_table):
                 cur.execute(ddl)
                 cloud_conn.commit()
                 logger.info("Created missing cloud MySQL table `%s`", tbl_name)
+
+        # Idempotent schema migration: ensure controller_net_id exists on pumps_table
+        cur.execute(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'controller_net_id'",
+            (pumps_table,),
+        )
+        col_exists = (cur.fetchone() or [0])[0] > 0
+        if not col_exists:
+            cur.execute(f"ALTER TABLE `{pumps_table}` ADD COLUMN `controller_net_id` VARCHAR(64) NULL DEFAULT NULL")
+            cloud_conn.commit()
+            logger.info("Migrated cloud MySQL table `%s` to include 'controller_net_id' column", pumps_table)
+
         _verified_cloud_tables.add(key)
     finally:
         cur.close()
@@ -774,7 +927,7 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                 with _open_local_conn(target_path) as local_conn:
                     with contextlib.closing(local_conn.cursor()) as local_cursor:
                         local_cursor.execute(
-                            f"SELECT id, pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto "
+                            f"SELECT id, pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, controller_net_id "
                             f"FROM {target_local_table} WHERE synced = 0 ORDER BY id ASC LIMIT ?",
                             (SYNC_BATCH_SIZE,),
                         )
@@ -805,18 +958,25 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                 params.setdefault("connection_timeout", 15)
                 params.setdefault("charset", "utf8mb4")
                 cloud_conn = mysql.connector.connect(**params)
+                logger.info(
+                    "Cloud MySQL: connected (%s:%s/%s -> %s)",
+                    _mask_host(params.get("host")),
+                    params.get("port", 3306),
+                    params.get("database", ""),
+                    target_cloud_table,
+                )
                 ensure_cloud_tables(cloud_conn, target_cloud_table, target_fuel_table, target_alerts_table)
                 cloud_cursor = cloud_conn.cursor()
 
             # 1. Sync water pump records
             if pump_rows:
                 pump_ids = [row[0] for row in pump_rows]
-                pump_payload = [row[1:] for row in pump_rows]
+                pump_payload = [(*row[1:9], row[9] or None) for row in pump_rows]
                 if use_real_cloud:
                     sql_pump = (
                         f"INSERT INTO `{target_cloud_table}` "
-                        "(pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto) "
-                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
+                        "(pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, controller_net_id) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
                     )
                     cloud_cursor.executemany(sql_pump, pump_payload)
                     cloud_conn.commit()
@@ -866,15 +1026,16 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                     target_alerts_table,
                 )
 
-        if (synced_pumps_total + synced_fuel_total + synced_alerts_total) > 0:
+        total_pushed = synced_pumps_total + synced_fuel_total + synced_alerts_total
+        if total_pushed > 0:
             if use_real_cloud:
                 _record_cloud_success()
             stats = get_local_db_stats()
+            pending_after = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
             logger.info(
-                "Synced %d pump / %d fuel / %d alert rows. Local DB pending: pumps=%d, fuel=%d, alerts=%d",
-                synced_pumps_total,
-                synced_fuel_total,
-                synced_alerts_total,
+                "Cloud sync: pushed %d rows, %d pending (pumps=%d, fuel=%d, alerts=%d)",
+                total_pushed,
+                pending_after,
                 stats["pumps_pending"],
                 stats["fuel_pending"],
                 stats["alerts_pending"],
@@ -1087,7 +1248,7 @@ def _insert_alert_to_local(timestamp, level, msg):
                     )
                     alert_id = cursor.lastrowid
                 conn.commit()
-            logger.info("Alert saved to local SQLite (id=%s, synced=0): %s", alert_id, msg_str)
+            logger.info("SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=%s): %s", alert_id, msg_str)
             _sync_trigger_event.set()
             return alert_id
         except Exception as e:
