@@ -27,13 +27,15 @@ local_conn_params = {
 }
 
 local_table = "local_centaurus_water_pumps"
-cloud_table = "centaurus_water_pumps"
+cloud_table = getattr(gvl, "cloud_db_tables", {}).get("pumps", "centaurus_water_pumps")
+SYNC_BATCH_SIZE = 200
 
 # Connection & synchronization primitives
 _cloud_connection = None
 _cloud_db_lock = threading.RLock()
 _local_db_lock = threading.RLock()
 _initialized_db_paths = set()
+_verified_cloud_tables = set()
 
 # Bounded in-memory fallback buffer if local SQLite is temporarily unavailable
 _memory_buffer = deque(maxlen=getattr(gvl, "MEMORY_BUFFER_MAX_SIZE", 500))
@@ -43,6 +45,10 @@ _memory_buffer_lock = threading.Lock()
 _retry_state_lock = threading.Lock()
 _last_cloud_attempt_monotonic = None
 _cloud_db_down = False
+_cloud_retry_attempts = 0
+_cloud_down_since_monotonic = None
+_last_sync_success_dt = None
+_last_sync_error = None
 
 # Background cloud sync worker
 _sync_thread = None
@@ -89,14 +95,21 @@ def _can_attempt_cloud_db():
 
 def _record_cloud_failure(err_msg):
     """Record cloud DB failure and log next retry wall-clock time."""
-    global _last_cloud_attempt_monotonic, _cloud_db_down
+    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_error
     interval = _get_retry_interval()
+    now_mono = time.monotonic()
     with _retry_state_lock:
-        _last_cloud_attempt_monotonic = time.monotonic()
+        _last_cloud_attempt_monotonic = now_mono
+        if not _cloud_db_down:
+            _cloud_down_since_monotonic = now_mono
         _cloud_db_down = True
+        _cloud_retry_attempts += 1
+        attempt_no = _cloud_retry_attempts
+        _last_sync_error = str(err_msg)
     next_retry_dt = _now_tz() + timedelta(seconds=interval)
     logger.error(
-        "Cloud DB connection/sync failed: %s. Next retry at %s (in %ds).",
+        "Cloud DB connection/sync failed (attempt #%d): %s. Next retry at %s (in %ds).",
+        attempt_no,
         err_msg,
         next_retry_dt.strftime("%Y-%m-%d %H:%M:%S %Z"),
         interval,
@@ -105,22 +118,48 @@ def _record_cloud_failure(err_msg):
 
 def _record_cloud_success():
     """Clear cloud DB down state and log recovery if it was previously down."""
-    global _last_cloud_attempt_monotonic, _cloud_db_down
+    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_success_dt, _last_sync_error
     with _retry_state_lock:
         was_down = _cloud_db_down
+        prev_attempts = _cloud_retry_attempts
         _cloud_db_down = False
+        _cloud_retry_attempts = 0
+        _cloud_down_since_monotonic = None
         _last_cloud_attempt_monotonic = time.monotonic()
+        _last_sync_success_dt = _now_tz()
+        _last_sync_error = None
     if was_down:
-        logger.info("Cloud DB connection restored and sync succeeded.")
+        logger.info("Cloud DB connection restored and sync succeeded after %d failed attempt(s).", prev_attempts)
+
+
+def get_db_status_summary():
+    """Return a dict summarizing cloud DB state, retry attempts, and last sync time."""
+    with _retry_state_lock:
+        down_seconds = 0.0
+        if _cloud_db_down and _cloud_down_since_monotonic is not None:
+            down_seconds = max(0.0, time.monotonic() - _cloud_down_since_monotonic)
+        return {
+            "configured": is_cloud_db_configured(),
+            "down": _cloud_db_down,
+            "retry_attempts": _cloud_retry_attempts,
+            "down_seconds": down_seconds,
+            "last_sync_str": _last_sync_success_dt.strftime("%Y-%m-%d %H:%M:%S") if _last_sync_success_dt else "never",
+            "last_error": _last_sync_error,
+        }
+
+
+def _ensure_column(conn, table_name, column_name, column_def):
+    """Add a column to an existing SQLite table if missing."""
+    cursor = conn.execute(f"PRAGMA table_info({table_name})")
+    columns = {row[1] for row in cursor.fetchall()}
+    if column_name not in columns:
+        conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_def}")
+        logger.info("Migrated table %s to include '%s' column", table_name, column_name)
 
 
 def _ensure_synced_column(conn, table_name):
     """Add synced column to existing SQLite table if upgrading from an older schema."""
-    cursor = conn.execute(f"PRAGMA table_info({table_name})")
-    columns = {row[1] for row in cursor.fetchall()}
-    if "synced" not in columns:
-        conn.execute(f"ALTER TABLE {table_name} ADD COLUMN synced INTEGER NOT NULL DEFAULT 0")
-        logger.info("Migrated table %s to include 'synced' column", table_name)
+    _ensure_column(conn, table_name, "synced", "INTEGER NOT NULL DEFAULT 0")
 
 
 @contextlib.contextmanager
@@ -158,6 +197,7 @@ def init_local_db(db_path=None):
                         DP_status INTEGER,
                         actual_status INTEGER,
                         auto INTEGER,
+                        controller_net_id TEXT DEFAULT '',
                         synced INTEGER NOT NULL DEFAULT 0
                     )
                     """
@@ -188,6 +228,7 @@ def init_local_db(db_path=None):
                     """
                 )
                 _ensure_synced_column(conn, "local_centaurus_water_pumps")
+                _ensure_column(conn, "local_centaurus_water_pumps", "controller_net_id", "TEXT DEFAULT ''")
                 _ensure_synced_column(conn, "local_centaurus_diesel_fuel")
                 _ensure_synced_column(conn, "local_centaurus_alerts")
                 conn.commit()
@@ -224,6 +265,7 @@ def get_cloud_connection():
 
         try:
             params.setdefault("connection_timeout", 15)
+            params.setdefault("charset", "utf8mb4")
             _cloud_connection = mysql.connector.connect(**params)
             _record_cloud_success()
             logger.info("Created new cloud database connection")
@@ -260,24 +302,26 @@ def close_connections():
 
 
 def _extract_pump_tuple(pump, timestamp):
-    """Normalize a pump dict (status-change or MQTT-style) into an 8-column DB tuple."""
+    """Normalize a pump dict into a 9-element local DB tuple (first 8 match cloud columns)."""
+    ctrl_id = str(pump.get("controller_net_id") or "")
     if "run_status" in pump:
         return (
-            pump.get("id"),
-            pump.get("name"),
+            str(pump.get("id") or "")[:45],
+            str(pump.get("name") or "")[:45],
             int(bool(pump.get("run_status", False))),
             int(bool(pump.get("trip_status", False))),
             timestamp,
             int(bool(pump.get("DP_status", False))),
             int(bool(pump.get("actual_status", False))),
             int(bool(pump.get("auto", False))),
+            ctrl_id,
         )
 
     params = pump.get("parameters", {})
-    item_id = pump.get("item_id", "")
-    item_name = pump.get("item_name")
+    item_id = str(pump.get("item_id") or "")[:45]
+    item_name = str(pump.get("item_name") or "")[:45]
 
-    if "FilterFeedPump" in str(item_id):
+    if "FilterFeedPump" in item_id:
         return (
             item_id,
             item_name,
@@ -287,6 +331,7 @@ def _extract_pump_tuple(pump, timestamp):
             0,
             0,
             0,
+            ctrl_id,
         )
 
     return (
@@ -298,6 +343,7 @@ def _extract_pump_tuple(pump, timestamp):
         int(bool(params.get("DPStatus", False))) if "DP_status" in pump or "DPStatus" in params else 0,
         int(bool(params.get("ActualStatus", False))),
         int(bool(params.get("AutoManualStatus", False))),
+        ctrl_id,
     )
 
 
@@ -309,14 +355,15 @@ def _flush_memory_buffer_locked(cursor):
         flushed = 0
         sql_pump = """
             INSERT INTO local_centaurus_water_pumps
-            (pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, synced)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+            (pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, controller_net_id, synced)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
         """
         while _memory_buffer:
             entry = _memory_buffer.popleft()
             kind = entry[0]
             if kind == "pump":
-                cursor.execute(sql_pump, entry[1])
+                row = entry[1] if len(entry[1]) == 9 else (*entry[1], "")
+                cursor.execute(sql_pump, row)
                 flushed += 1
             elif kind == "fuel":
                 cursor.execute(
@@ -418,14 +465,14 @@ def insert_pump_batch_to_local(pump_list, diesel_pump_data=None):
                     if pump_values:
                         sql_pump = """
                             INSERT INTO local_centaurus_water_pumps
-                            (pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, synced)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+                            (pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, controller_net_id, synced)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
                         """
                         cursor.executemany(sql_pump, pump_values)
                         for rec in pump_values:
                             logger.info(
-                                "Saved local record: pump_id=%s, pump_name=%s, run=%s, trip=%s, dp=%s, actual=%s, auto=%s, dt=%s, synced=0",
-                                rec[0], rec[1], rec[2], rec[3], rec[5], rec[6], rec[7], rec[4],
+                                "Saved local record: ctrl=%s, pump_id=%s, pump_name=%s, run=%s, trip=%s, dp=%s, actual=%s, auto=%s, dt=%s, synced=0",
+                                rec[8], rec[0], rec[1], rec[2], rec[3], rec[5], rec[6], rec[7], rec[4],
                             )
 
                     if fuel_tuple is not None:
@@ -492,7 +539,7 @@ def insert_pump_batch_to_cloud(pump_list, diesel_pump_data=None):
 
             for pump in pump_list:
                 try:
-                    pump_values.append(_extract_pump_tuple(pump, timestamp))
+                    pump_values.append(_extract_pump_tuple(pump, timestamp)[:8])
                 except Exception as e:
                     pump_id = pump.get("item_id", pump.get("id", "unknown"))
                     logger.warning("Failed to prepare pump %s: %s", pump_id, e)
@@ -532,13 +579,13 @@ def insert_pump_batch_to_cloud(pump_list, diesel_pump_data=None):
                 try:
                     if "parameters" in diesel_pump_data and "diesellevel" in diesel_pump_data["parameters"]:
                         fuel_level_rounded = round(float(diesel_pump_data["parameters"]["diesellevel"]), 2)
-                        sql_fuel = """
-                            INSERT INTO centaurusDieselpumpFuel (id, fuelLevel, dt, tm, dttm)
-                            VALUES (%s, %s, %s, %s, %s)
+                        fuel_table = getattr(gvl, "cloud_db_tables", {}).get("fuel", "centaurusDieselpumpFuel")
+                        sql_fuel = f"""
+                            INSERT INTO `{fuel_table}` (fuelLevel, dt, tm, dttm)
+                            VALUES (%s, %s, %s, %s)
                         """
                         dt_part, tm_part = timestamp.split(" ")
                         val_fuel = (
-                            diesel_pump_data.get("item_id"),
                             fuel_level_rounded,
                             dt_part,
                             tm_part,
@@ -619,169 +666,244 @@ def cleanup_old_synced_records(retention_days=None):
     return deleted_total
 
 
+def ensure_cloud_tables(cloud_conn, pumps_table, fuel_table, alerts_table):
+    """Verify required cloud MySQL tables exist, creating any missing table with codebase schema."""
+    key = (pumps_table, fuel_table, alerts_table)
+    if key in _verified_cloud_tables:
+        return
+    ddl_map = {
+        pumps_table: f"""
+            CREATE TABLE IF NOT EXISTS `{pumps_table}` (
+                `id` int NOT NULL AUTO_INCREMENT,
+                `pump_id` varchar(45) NOT NULL,
+                `pump_name` varchar(45) NOT NULL,
+                `run_status` tinyint NOT NULL,
+                `trip_status` tinyint NOT NULL,
+                `dt` datetime NOT NULL,
+                `DP_status` tinyint NOT NULL,
+                `actual_status` tinyint NOT NULL,
+                `auto` tinyint NOT NULL DEFAULT '0',
+                PRIMARY KEY (`id`),
+                KEY `idx_centaurus_pump_dt` (`pump_id`, `dt`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """,
+        fuel_table: f"""
+            CREATE TABLE IF NOT EXISTS `{fuel_table}` (
+                `id` int NOT NULL AUTO_INCREMENT,
+                `fuelLevel` float DEFAULT NULL,
+                `dt` date DEFAULT NULL,
+                `tm` time DEFAULT NULL,
+                `dttm` datetime DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """,
+        alerts_table: f"""
+            CREATE TABLE IF NOT EXISTS `{alerts_table}` (
+                `id` int NOT NULL AUTO_INCREMENT,
+                `dt` datetime NOT NULL,
+                `type` int NOT NULL,
+                `message` varchar(300) NOT NULL,
+                `ack` tinyint DEFAULT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """,
+    }
+    cur = cloud_conn.cursor()
+    try:
+        for tbl_name, ddl in ddl_map.items():
+            cur.execute("SHOW TABLES LIKE %s", (tbl_name,))
+            exists = cur.fetchone() is not None
+            if not exists:
+                cur.execute(ddl)
+                cloud_conn.commit()
+                logger.info("Created missing cloud MySQL table `%s`", tbl_name)
+        _verified_cloud_tables.add(key)
+    finally:
+        cur.close()
+
+
+def _mark_local_synced(target_path, table_name, id_col, ids):
+    """Mark a batch of local SQLite rows synced=1 after cloud commit succeeds."""
+    if not ids:
+        return
+    placeholders = ",".join(["?"] * len(ids))
+    with _local_db_lock:
+        with _open_local_conn(target_path) as local_conn:
+            with contextlib.closing(local_conn.cursor()) as local_cursor:
+                local_cursor.execute(
+                    f"UPDATE {table_name} SET synced = 1 WHERE {id_col} IN ({placeholders})",
+                    ids,
+                )
+            local_conn.commit()
+
+
 def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None, local_table_arg=None, cloud_table_arg=None):
     """
-    Transfer pending (synced=0) records from local SQLite DB to Cloud MySQL DB,
-    and mark them synced=1 ONLY AFTER the cloud confirms the write.
+    Transfer pending (synced=0) records from local SQLite DB to Cloud MySQL DB in batches,
+    and mark them synced=1 ONLY AFTER the cloud confirms the commit.
     Respects DB_RETRY_INTERVAL_SEC (120s) cooldown on connection failure.
-    In USE_DUMMY_DATA mode, simulates sync confirmation locally without touching real cloud DB.
+    In USE_DUMMY_DATA mode, simulates sync confirmation locally unless CENTAURUS_DUMMY_SYNC_CLOUD=true.
     """
     target_cloud_params = cloud_conn_params_arg or dict(gvl.cloud_db_config or cloud_conn_params)
     target_local_table = local_table_arg or local_table
-    target_cloud_table = cloud_table_arg or cloud_table
+    tables_cfg = getattr(gvl, "cloud_db_tables", {})
+    target_cloud_table = cloud_table_arg or tables_cfg.get("pumps", cloud_table)
+    target_fuel_table = tables_cfg.get("fuel", "centaurusDieselpumpFuel")
+    target_alerts_table = tables_cfg.get("alerts", "centaurus_alerts")
     target_path = (local_conn_params or {}).get("db_path") if (local_conn_params and not getattr(gvl, "USE_DUMMY_DATA", False)) else _get_active_sqlite_path()
 
     init_local_db(target_path)
 
-    if not getattr(gvl, "USE_DUMMY_DATA", False) and not _can_attempt_cloud_db():
+    is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+    dummy_sync_cloud = os.environ.get("CENTAURUS_DUMMY_SYNC_CLOUD", "false").strip().lower() in ("1", "true", "yes")
+    use_real_cloud = (not is_dummy) or dummy_sync_cloud
+
+    if use_real_cloud and not _can_attempt_cloud_db():
         logger.debug("Cloud DB in retry cooldown (%ds); skipping sync attempt", _get_retry_interval())
         return False
 
     cloud_conn = None
     cloud_cursor = None
+    synced_pumps_total = 0
+    synced_fuel_total = 0
+    synced_alerts_total = 0
 
-    with _local_db_lock:
-        try:
-            with _open_local_conn(target_path) as local_conn:
-                with contextlib.closing(local_conn.cursor()) as local_cursor:
-                    local_cursor.execute(
-                        f"SELECT id, pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto "
-                        f"FROM {target_local_table} WHERE synced = 0"
-                    )
-                    pump_rows = local_cursor.fetchall()
-
-                    local_cursor.execute(
-                        "SELECT local_id, pump_id, fuelLevel, dt, tm, dttm FROM local_centaurus_diesel_fuel WHERE synced = 0"
-                    )
-                    fuel_rows = local_cursor.fetchall()
-
-                    local_cursor.execute(
-                        "SELECT id, dt, type, message, ack FROM local_centaurus_alerts WHERE synced = 0"
-                    )
-                    alert_rows = local_cursor.fetchall()
-
-                    total_pending = len(pump_rows) + len(fuel_rows) + len(alert_rows)
-                    if total_pending == 0:
-                        logger.debug("No pending (synced=0) local records to transfer.")
-                        return True
-
-                    logger.info(
-                        "Syncing pending local records (synced=0): pumps=%d, diesel_fuel=%d, alerts=%d",
-                        len(pump_rows), len(fuel_rows), len(alert_rows),
-                    )
-
-                    is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
-                    if not is_dummy:
-                        if not target_cloud_params.get("host"):
-                            logger.warning("Cloud DB host is not configured; skipping cloud sync (records remain buffered locally).")
-                            return False
-                        params = dict(target_cloud_params)
-                        params.setdefault("connection_timeout", 15)
-                        cloud_conn = mysql.connector.connect(**params)
-                        cloud_cursor = cloud_conn.cursor()
-
-                    # 1. Sync water pump records
-                    if pump_rows:
-                        pump_ids = [row[0] for row in pump_rows]
-                        pump_payload = [row[1:] for row in pump_rows]
-                        if not is_dummy:
-                            sql_pump = (
-                                f"INSERT INTO {target_cloud_table} "
-                                "(pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto) "
-                                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
-                            )
-                            cloud_cursor.executemany(sql_pump, pump_payload)
-                            cloud_conn.commit()
-                        placeholders = ",".join(["?"] * len(pump_ids))
+    try:
+        while True:
+            with _local_db_lock:
+                with _open_local_conn(target_path) as local_conn:
+                    with contextlib.closing(local_conn.cursor()) as local_cursor:
                         local_cursor.execute(
-                            f"UPDATE {target_local_table} SET synced = 1 WHERE id IN ({placeholders})",
-                            pump_ids,
+                            f"SELECT id, pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto "
+                            f"FROM {target_local_table} WHERE synced = 0 ORDER BY id ASC LIMIT ?",
+                            (SYNC_BATCH_SIZE,),
                         )
-                        local_conn.commit()
-                        logger.info(
-                            "%s %d pump records as synced=1",
-                            "[DUMMY SYNC] Marked" if is_dummy else "Synced to cloud and marked",
-                            len(pump_rows),
-                        )
+                        pump_rows = local_cursor.fetchall()
 
-                    # 2. Sync diesel fuel records
-                    if fuel_rows:
-                        fuel_ids = [row[0] for row in fuel_rows]
-                        fuel_payload = [row[1:] for row in fuel_rows]
-                        if not is_dummy:
-                            sql_fuel = (
-                                "INSERT INTO centaurusDieselpumpFuel (id, fuelLevel, dt, tm, dttm) "
-                                "VALUES (%s, %s, %s, %s, %s)"
-                            )
-                            cloud_cursor.executemany(sql_fuel, fuel_payload)
-                            cloud_conn.commit()
-                        placeholders = ",".join(["?"] * len(fuel_ids))
                         local_cursor.execute(
-                            f"UPDATE local_centaurus_diesel_fuel SET synced = 1 WHERE local_id IN ({placeholders})",
-                            fuel_ids,
+                            "SELECT local_id, fuelLevel, dt, tm, dttm FROM local_centaurus_diesel_fuel "
+                            "WHERE synced = 0 ORDER BY local_id ASC LIMIT ?",
+                            (SYNC_BATCH_SIZE,),
                         )
-                        local_conn.commit()
-                        logger.info(
-                            "%s %d diesel fuel records as synced=1",
-                            "[DUMMY SYNC] Marked" if is_dummy else "Synced to cloud and marked",
-                            len(fuel_rows),
-                        )
+                        fuel_rows = local_cursor.fetchall()
 
-                    # 3. Sync buffered alert records
-                    if alert_rows:
-                        alert_ids = [row[0] for row in alert_rows]
-                        alert_payload = [row[1:] for row in alert_rows]
-                        if not is_dummy:
-                            sql_alert = "INSERT INTO centaurus_alerts (dt, type, message, ack) VALUES (%s, %s, %s, %s)"
-                            cloud_cursor.executemany(sql_alert, alert_payload)
-                            cloud_conn.commit()
-                        placeholders = ",".join(["?"] * len(alert_ids))
                         local_cursor.execute(
-                            f"UPDATE local_centaurus_alerts SET synced = 1 WHERE id IN ({placeholders})",
-                            alert_ids,
+                            "SELECT id, dt, type, message, ack FROM local_centaurus_alerts "
+                            "WHERE synced = 0 ORDER BY id ASC LIMIT ?",
+                            (SYNC_BATCH_SIZE,),
                         )
-                        local_conn.commit()
-                        logger.info(
-                            "%s %d alert records as synced=1",
-                            "[DUMMY SYNC] Marked" if is_dummy else "Synced to cloud and marked",
-                            len(alert_rows),
-                        )
+                        alert_rows = local_cursor.fetchall()
 
-                    if not is_dummy:
-                        _record_cloud_success()
+            if not pump_rows and not fuel_rows and not alert_rows:
+                break
 
+            if use_real_cloud and cloud_conn is None:
+                if not target_cloud_params.get("host"):
+                    logger.warning("Cloud DB host is not configured; skipping cloud sync (records remain buffered locally).")
+                    return False
+                params = dict(target_cloud_params)
+                params.setdefault("connection_timeout", 15)
+                params.setdefault("charset", "utf8mb4")
+                cloud_conn = mysql.connector.connect(**params)
+                ensure_cloud_tables(cloud_conn, target_cloud_table, target_fuel_table, target_alerts_table)
+                cloud_cursor = cloud_conn.cursor()
+
+            # 1. Sync water pump records
+            if pump_rows:
+                pump_ids = [row[0] for row in pump_rows]
+                pump_payload = [row[1:] for row in pump_rows]
+                if use_real_cloud:
+                    sql_pump = (
+                        f"INSERT INTO `{target_cloud_table}` "
+                        "(pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
+                    )
+                    cloud_cursor.executemany(sql_pump, pump_payload)
+                    cloud_conn.commit()
+                _mark_local_synced(target_path, target_local_table, "id", pump_ids)
+                synced_pumps_total += len(pump_rows)
+                logger.info(
+                    "%s %d pump rows to `%s` (marked synced=1)",
+                    "Synced" if use_real_cloud else "[DUMMY SYNC] Marked",
+                    len(pump_rows),
+                    target_cloud_table,
+                )
+
+            # 2. Sync diesel fuel records (centaurusDieselpumpFuel has auto-increment id)
+            if fuel_rows:
+                fuel_ids = [row[0] for row in fuel_rows]
+                fuel_payload = [row[1:] for row in fuel_rows]
+                if use_real_cloud:
+                    sql_fuel = (
+                        f"INSERT INTO `{target_fuel_table}` (fuelLevel, dt, tm, dttm) "
+                        "VALUES (%s, %s, %s, %s)"
+                    )
+                    cloud_cursor.executemany(sql_fuel, fuel_payload)
+                    cloud_conn.commit()
+                _mark_local_synced(target_path, "local_centaurus_diesel_fuel", "local_id", fuel_ids)
+                synced_fuel_total += len(fuel_rows)
+                logger.info(
+                    "%s %d diesel fuel rows to `%s` (marked synced=1)",
+                    "Synced" if use_real_cloud else "[DUMMY SYNC] Marked",
+                    len(fuel_rows),
+                    target_fuel_table,
+                )
+
+            # 3. Sync buffered alert records
+            if alert_rows:
+                alert_ids = [row[0] for row in alert_rows]
+                alert_payload = [(r[1], int(r[2]) if str(r[2]).isdigit() else 1, str(r[3] or "")[:300], r[4]) for r in alert_rows]
+                if use_real_cloud:
+                    sql_alert = f"INSERT INTO `{target_alerts_table}` (dt, type, message, ack) VALUES (%s, %s, %s, %s)"
+                    cloud_cursor.executemany(sql_alert, alert_payload)
+                    cloud_conn.commit()
+                _mark_local_synced(target_path, "local_centaurus_alerts", "id", alert_ids)
+                synced_alerts_total += len(alert_rows)
+                logger.info(
+                    "%s %d alert rows to `%s` (marked synced=1)",
+                    "Synced" if use_real_cloud else "[DUMMY SYNC] Marked",
+                    len(alert_rows),
+                    target_alerts_table,
+                )
+
+        if (synced_pumps_total + synced_fuel_total + synced_alerts_total) > 0:
+            if use_real_cloud:
+                _record_cloud_success()
             stats = get_local_db_stats()
             logger.info(
-                "Post-sync local DB counts: pumps[stored=%d, pending=%d, synced=%d], fuel[stored=%d, pending=%d, synced=%d], alerts[stored=%d, pending=%d, synced=%d]",
-                stats["pumps_total"], stats["pumps_pending"], stats["pumps_synced"],
-                stats["fuel_total"], stats["fuel_pending"], stats["fuel_synced"],
-                stats["alerts_total"], stats["alerts_pending"], stats["alerts_synced"],
+                "Synced %d pump / %d fuel / %d alert rows. Local DB pending: pumps=%d, fuel=%d, alerts=%d",
+                synced_pumps_total,
+                synced_fuel_total,
+                synced_alerts_total,
+                stats["pumps_pending"],
+                stats["fuel_pending"],
+                stats["alerts_pending"],
             )
             cleanup_old_synced_records()
-            return True
-        except mysql.connector.Error as error:
-            _record_cloud_failure(str(error))
-            if cloud_conn is not None:
-                try:
-                    cloud_conn.rollback()
-                except Exception:
-                    pass
-            return False
-        except Exception as error:
-            _record_cloud_failure(str(error))
-            return False
-        finally:
-            if cloud_cursor is not None:
-                try:
-                    cloud_cursor.close()
-                except Exception:
-                    pass
-            if cloud_conn is not None:
-                try:
-                    if cloud_conn.is_connected():
-                        cloud_conn.close()
-                except Exception:
-                    pass
+        return True
+    except mysql.connector.Error as error:
+        _record_cloud_failure(str(error))
+        if cloud_conn is not None:
+            try:
+                cloud_conn.rollback()
+            except Exception:
+                pass
+        return False
+    except Exception as error:
+        _record_cloud_failure(str(error))
+        return False
+    finally:
+        if cloud_cursor is not None:
+            try:
+                cloud_cursor.close()
+            except Exception:
+                pass
+        if cloud_conn is not None:
+            try:
+                if cloud_conn.is_connected():
+                    cloud_conn.close()
+            except Exception:
+                pass
 
 
 def _cloud_sync_worker_loop():
@@ -824,11 +946,20 @@ def start_cloud_sync_worker():
 
 
 def stop_cloud_sync_worker(timeout=5):
-    """Signal the background cloud sync worker to stop and wait briefly."""
+    """Signal the background cloud sync worker to stop, wait briefly, and flush pending rows if possible."""
     _sync_stop_event.set()
     _sync_trigger_event.set()
     if _sync_thread is not None and _sync_thread.is_alive():
         _sync_thread.join(timeout=timeout)
+    try:
+        stats = get_local_db_stats()
+        pending = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
+        if pending > 0 and (is_cloud_db_configured() or getattr(gvl, "USE_DUMMY_DATA", False)):
+            if getattr(gvl, "USE_DUMMY_DATA", False) or _can_attempt_cloud_db():
+                logger.info("Flushing %d pending local rows before shutdown...", pending)
+                transfer_and_delete_data()
+    except Exception as e:
+        logger.warning("Final shutdown flush skipped/failed: %s", e)
 
 
 def is_cloud_sync_worker_alive():
@@ -941,23 +1072,28 @@ def _insert_alert_to_local(timestamp, level, msg):
     """Buffer an alert in local SQLite with synced=0."""
     target_path = _get_active_sqlite_path()
     init_local_db(target_path)
+    try:
+        level_int = int(level)
+    except (TypeError, ValueError):
+        level_int = 1 if str(level).lower() in ("error", "warning", "warn", "critical") else 3
+    msg_str = str(msg or "")[:300]
     with _local_db_lock:
         try:
             with _open_local_conn(target_path) as conn:
                 with contextlib.closing(conn.cursor()) as cursor:
                     cursor.execute(
                         "INSERT INTO local_centaurus_alerts (dt, type, message, ack, synced) VALUES (?, ?, ?, ?, 0)",
-                        (timestamp, level, msg, 0),
+                        (timestamp, level_int, msg_str, 0),
                     )
                     alert_id = cursor.lastrowid
                 conn.commit()
-            logger.info("Alert saved to local SQLite (id=%s, synced=0): %s", alert_id, msg)
+            logger.info("Alert saved to local SQLite (id=%s, synced=0): %s", alert_id, msg_str)
             _sync_trigger_event.set()
             return alert_id
         except Exception as e:
             logger.error("Failed to save alert in local SQLite; buffering in memory: %s", e, exc_info=True)
             with _memory_buffer_lock:
-                _memory_buffer.append(("alert", (timestamp, level, msg)))
+                _memory_buffer.append(("alert", (timestamp, level_int, msg_str)))
             return None
 
 

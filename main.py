@@ -56,6 +56,10 @@ _last_heartbeat = time.monotonic()
 _stop_event = threading.Event()
 WATCHDOG_TIMEOUT_SECONDS = 120
 MAX_CONSECUTIVE_LOOP_ERRORS = 10
+HEARTBEAT_SUMMARY_INTERVAL_SEC = 60
+DB_DOWN_ALERT_THRESHOLD_SEC = 600
+DB_DOWN_ALERT_COOLDOWN_SEC = 3600
+_last_db_down_alert_monotonic = None
 
 
 def get_plc_connection(net_id, port):
@@ -451,8 +455,11 @@ def data_retrieval_repeater():
     global check_plc_connection
     global connection_lost_mailsend
     global _last_heartbeat
+    global _last_db_down_alert_monotonic
 
     consecutive_errors = 0
+    last_summary_monotonic = 0.0
+    controller_statuses = {}
 
     while not _stop_event.is_set():
         _last_heartbeat = time.monotonic()
@@ -472,6 +479,8 @@ def data_retrieval_repeater():
 
             mqtt_obj = {"device_type" : gvl.parameter_list[0]["device_type"],"items" : []}
             is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+            now_mono = time.monotonic()
+            emit_cycle_log = (now_mono - last_summary_monotonic) >= HEARTBEAT_SUMMARY_INTERVAL_SEC
           
             for device_type in gvl.parameter_list:
                 complete_database_data = []
@@ -517,29 +526,35 @@ def data_retrieval_repeater():
                     except Exception as notify_err:
                         logger.error("Failed to send PLC connection lost notification: %s", notify_err, exc_info=True)
 
-                for controller in gvl.parameter_list[0]["controllers"]:
+                for controller in device_type["controllers"]:
                     controller_net_id = controller["controller_net_id"]
+                    controller_name = controller.get("controller_name", controller_net_id)
                     if is_dummy:
                         plcObj = None
+                        controller_statuses[controller_net_id] = "DUMMY"
                     else:
                         try:
                             plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+                            controller_statuses[controller_net_id] = "OK"
                         except Exception as conn_err:
-                            logger.error("Failed to connect to controller %s: %s", controller_net_id, conn_err, exc_info=True)
+                            logger.error("Failed to connect to controller %s (%s): %s", controller_name, controller_net_id, conn_err, exc_info=True)
                             reset_plc_connection(controller_net_id)
+                            controller_statuses[controller_net_id] = "DISCONNECTED"
                             continue
-                    
 
-                
+                    ctrl_items_read = 0
+                    ctrl_ads_failed = False
                     for item in controller['items']:
+                        if ctrl_ads_failed:
+                            break
                         hasPumpTripStatusChanged = False
                         hasPumpRunStatusChanged = False
                         hasPumpActualRunStatusChanged = False
                         hasPumpDpStatusChanged = False
                         hasPumpAutoManualStatusChanged = False
        ##################   
-                        mqtt_item_data = {"item_id" : item["id"], "item_name" : item["name"], "parameters" : {}}
-                        item_table_data = {"id" : item["id"],"name" : item["name"]}
+                        mqtt_item_data = {"item_id" : item["id"], "item_name" : item["name"], "controller_net_id": controller_net_id, "parameters" : {}}
+                        item_table_data = {"id" : item["id"],"name" : item["name"], "controller_net_id": controller_net_id}
                         field_list = []
                         value_list = []
 
@@ -916,6 +931,8 @@ def data_retrieval_repeater():
                             except pyads.ADSError as ads_err:
                                 logger.error("ADS error reading %s on %s: %s", param['PLCVariableName'], controller_net_id, ads_err)
                                 reset_plc_connection(controller_net_id)
+                                controller_statuses[controller_net_id] = "ADS_ERROR"
+                                ctrl_ads_failed = True
                                 break
                             except Exception as e:
                                 logger.error("Error reading %s: %s", param['PLCVariableName'], e, exc_info=True)
@@ -1004,7 +1021,17 @@ def data_retrieval_repeater():
 
                         
                         complete_database_data.append(item_table_data)
-                        # print("Cooomplete=-=-=-=>",item_table_data)
+                        ctrl_items_read += 1
+
+                    if emit_cycle_log:
+                        logger.info(
+                            "PLC read cycle [%s | %s]: status=%s, items_read=%d/%d",
+                            controller_name,
+                            controller_net_id,
+                            controller_statuses.get(controller_net_id, "UNKNOWN"),
+                            ctrl_items_read,
+                            len(controller.get("items", [])),
+                        )
             # check_interne7_and_insert(data)  
             # if(dt.minute==0):
             #     if(dbWritten==False):
@@ -1051,6 +1078,42 @@ def data_retrieval_repeater():
                     gvl.sendMqttData = False
                 except Exception as mqtt_err:
                     logger.error("Error publishing MQTT data: %s", mqtt_err, exc_info=True)
+
+            if emit_cycle_log:
+                last_summary_monotonic = now_mono
+                stats = db.get_local_db_stats()
+                db_status = db.get_db_status_summary()
+                pending_total = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
+                db_state_str = (
+                    f"DOWN(attempts={db_status['retry_attempts']}, down={int(db_status['down_seconds'])}s)"
+                    if db_status["down"]
+                    else ("OK" if db_status["configured"] else "UNCONFIGURED")
+                )
+                logger.info(
+                    "HEARTBEAT | pending_rows=%d (pumps=%d, fuel=%d, alerts=%d) | last_sync=%s | db=%s | mqtt=%s | controllers=%s",
+                    pending_total,
+                    stats["pumps_pending"],
+                    stats["fuel_pending"],
+                    stats["alerts_pending"],
+                    db_status["last_sync_str"],
+                    db_state_str,
+                    mqtt.get_status(),
+                    controller_statuses,
+                )
+                if (
+                    db_status["down"]
+                    and db_status["down_seconds"] >= DB_DOWN_ALERT_THRESHOLD_SEC
+                    and (
+                        _last_db_down_alert_monotonic is None
+                        or (now_mono - _last_db_down_alert_monotonic) >= DB_DOWN_ALERT_COOLDOWN_SEC
+                    )
+                ):
+                    _last_db_down_alert_monotonic = now_mono
+                    safe_send_telegram(
+                        f"ALERT: Centaurus Cloud DB sync failing for {int(db_status['down_seconds'] // 60)} min "
+                        f"(attempts={db_status['retry_attempts']}, pending_rows={pending_total}). "
+                        f"Records are safely buffered in local SQLite."
+                    )
 
             consecutive_errors = 0
         except Exception as loop_err:

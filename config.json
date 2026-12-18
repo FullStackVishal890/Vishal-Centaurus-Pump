@@ -1,16 +1,19 @@
 {
   "mqtt": {
-    "server_url": "",
-    "user": "",
-    "pass": "",
+    "server_url": "fortuitous-optician.cloudmqtt.com",
+    "user": "geopcxoy",
+    "pass": "osn07Rx4Eu-C",
     "port": 8883
   },
   "database": {
-    "host": "",
-    "user": "",
-    "password": "",
-    "database": "",
-    "port": 3306
+    "host": "claypot-db-instance.ci3ywfy1btrn.ap-south-1.rds.amazonaws.com",
+    "user": "claypot_db_user",
+    "password": "Claypot#2202$",
+    "database": "centaurus_db",
+    "port": 3306,
+    "table": "centaurus_water_pumps",
+    "fuel_table": "centaurusDieselpumpFuel",
+    "alerts_table": "centaurus_alerts"
   },
   "mongo": {
     "uri": "mongodb://localhost:27017/",

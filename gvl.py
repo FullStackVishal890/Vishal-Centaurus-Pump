@@ -38,8 +38,8 @@ if _env_config_path:
     CONFIG_JSON_PATH = _env_config_path
 else:
     _candidates = [
-        os.path.join(PARENT_DIR, "config.json"),
         os.path.join(PROJECT_DIR, "config.json"),
+        os.path.join(PARENT_DIR, "config.json"),
     ]
     _cur = PARENT_DIR
     for _ in range(3):
@@ -88,9 +88,19 @@ cloud_db_config = {
     "user": os.environ.get("CENTAURUS_DB_USER", _cfg_db.get("user", "")),
     "password": os.environ.get("CENTAURUS_DB_PASSWORD", _cfg_db.get("password", "")),
     "database": os.environ.get("CENTAURUS_DB_NAME", _cfg_db.get("database", "")),
+    "port": int(os.environ.get("CENTAURUS_DB_PORT", _cfg_db.get("port", 3306) or 3306)),
+    "charset": "utf8mb4",
 }
-if _cfg_db.get("port") or os.environ.get("CENTAURUS_DB_PORT"):
-    cloud_db_config["port"] = int(os.environ.get("CENTAURUS_DB_PORT", _cfg_db.get("port", 3306)))
+
+cloud_db_tables = {
+    "pumps": os.environ.get("CENTAURUS_CLOUD_TABLE", _cfg_db.get("table", "centaurus_water_pumps")) or "centaurus_water_pumps",
+    "fuel": os.environ.get("CENTAURUS_FUEL_TABLE", _cfg_db.get("fuel_table", "centaurusDieselpumpFuel")) or "centaurusDieselpumpFuel",
+    "alerts": os.environ.get("CENTAURUS_ALERTS_TABLE", _cfg_db.get("alerts_table", "centaurus_alerts")) or "centaurus_alerts",
+}
+
+for _db_key in ("host", "user", "password", "database"):
+    if not str(cloud_db_config.get(_db_key, "")).strip():
+        logger.error("Missing required configuration key: 'database.%s' (check config.json or environment variables)", _db_key)
 
 _cfg_mongo = config.get("mongo", {})
 mongo_db_config = {

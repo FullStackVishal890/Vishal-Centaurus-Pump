@@ -9,6 +9,7 @@ logger = get_logger(__name__)
 
 _tls_configured = False
 _mqtt_retry_thread = None
+_mqtt_connected = False
 
 
 def handle_message(topic, payload):
@@ -23,17 +24,22 @@ def handle_message(topic, payload):
 
 
 def on_connect(client, userdata, flags, rc):
+    global _mqtt_connected
     try:
         logger.info("MQTT connected with result code rc=%s", rc)
         if rc == 0:
+            _mqtt_connected = True
             client.subscribe("centauruspumps-ask", 0)
         else:
+            _mqtt_connected = False
             logger.warning("MQTT connection returned non-zero rc=%s", rc)
     except Exception as e:
         logger.error("Error in MQTT on_connect callback: %s", e, exc_info=True)
 
 
 def on_disconnect(client, userdata, rc):
+    global _mqtt_connected
+    _mqtt_connected = False
     try:
         if rc != 0:
             logger.warning("Unexpected MQTT disconnection (rc=%s). paho loop will attempt reconnect.", rc)
@@ -76,7 +82,13 @@ mqttc.reconnect_delay_set(min_delay=1, max_delay=30)
 
 
 def is_configured():
-    return bool(gvl.mqtt_broker_details and gvl.mqtt_broker_details.get("server_url"))
+    return bool(gvl.mqtt_broker_details and str(gvl.mqtt_broker_details.get("server_url", "")).strip())
+
+
+def get_status():
+    if not is_configured():
+        return "unconfigured"
+    return "connected" if _mqtt_connected else "disconnected"
 
 
 def connect(max_attempts=None, retry_delay=10, stop_event=None, background=False):
@@ -94,26 +106,21 @@ def connect(max_attempts=None, retry_delay=10, stop_event=None, background=False
 
     def _try_connect_once():
         global _tls_configured
+        host = str(gvl.mqtt_broker_details["server_url"]).replace("mqtt://", "").replace("mqtts://", "").strip("/")
+        port = int(gvl.mqtt_broker_details.get("port") or 8883)
         if not _tls_configured:
             if gvl.mqtt_broker_details.get("user"):
                 mqttc.username_pw_set(
                     gvl.mqtt_broker_details["user"],
                     gvl.mqtt_broker_details.get("pass", ""),
                 )
-            mqttc.tls_set(tls_version=ssl.PROTOCOL_TLSv1_2)
+            if port == 8883:
+                mqttc.tls_set(tls_version=ssl.PROTOCOL_TLSv1_2)
             _tls_configured = True
 
-        mqttc.connect(
-            gvl.mqtt_broker_details["server_url"],
-            int(gvl.mqtt_broker_details["port"]),
-            keepalive=60,
-        )
+        mqttc.connect(host, port, keepalive=60)
         mqttc.loop_start()
-        logger.info(
-            "Connected to MQTT broker %s:%s",
-            gvl.mqtt_broker_details["server_url"],
-            gvl.mqtt_broker_details["port"],
-        )
+        logger.info("Connected to MQTT broker %s:%s", host, port)
 
     def _connect_loop(start_attempt=1):
         attempts = start_attempt - 1
