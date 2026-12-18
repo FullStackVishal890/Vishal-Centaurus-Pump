@@ -73,11 +73,15 @@ mqttc.on_subscribe = on_subscribe
 mqttc.reconnect_delay_set(min_delay=1, max_delay=30)
 
 
+def is_configured():
+    return bool(gvl.mqtt_broker_details and gvl.mqtt_broker_details.get("server_url"))
+
+
 def connect(max_attempts=None, retry_delay=10, stop_event=None):
     """Connect to the MQTT broker with retry and TLS/auth setup."""
     global _tls_configured
 
-    if not gvl.mqtt_broker_details or not gvl.mqtt_broker_details.get("server_url"):
+    if not is_configured():
         logger.warning("MQTT broker details not configured; skipping MQTT connection.")
         return False
 
@@ -133,6 +137,9 @@ def subscribe(topic):
 
 
 def publish(topic, message):
+    if not is_configured():
+        logger.debug("MQTT broker not configured; skipping publish to '%s'", topic)
+        return None
     try:
         info = mqttc.publish(topic, message)
         if info.rc != mqtt.MQTT_ERR_SUCCESS:

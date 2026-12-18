@@ -32,8 +32,14 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 # Parent directory where config.json is located
 PARENT_DIR = os.path.dirname(PROJECT_DIR)
 
-# External config.json path
-CONFIG_JSON_PATH = os.environ.get("CENTAURUS_CONFIG_PATH", os.path.join(PARENT_DIR, "config.json"))
+# External config.json path (env var, parent dir, or project dir)
+_env_config_path = os.environ.get("CENTAURUS_CONFIG_PATH")
+if _env_config_path:
+    CONFIG_JSON_PATH = _env_config_path
+else:
+    _parent_config = os.path.join(PARENT_DIR, "config.json")
+    _local_config = os.path.join(PROJECT_DIR, "config.json")
+    CONFIG_JSON_PATH = _parent_config if os.path.exists(_parent_config) else _local_config
 
 # Load configuration safely (fall back to environment variables if config.json is absent)
 config = {}

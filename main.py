@@ -18,12 +18,21 @@ import database as db
 
 logger = get_logger("main")
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "telegram"))
+_base_dir = os.path.dirname(os.path.abspath(__file__))
+for _tg_dir in (
+    os.path.join(_base_dir, "telegram"),
+    os.path.join(_base_dir, "..", "telegram"),
+):
+    if os.path.isdir(_tg_dir) and _tg_dir not in sys.path:
+        sys.path.append(_tg_dir)
+
 telegram_send_message = None
 try:
     logger.info("Attempting to import telegram_send_message")
     import telegram_send_message
     logger.info("Telegram module imported and connected")
+except ModuleNotFoundError:
+    logger.warning("Telegram module ('telegram_send_message') not found; Telegram alerts disabled")
 except Exception as e:
     logger.error("Failed to import telegram_send_message: %s", e, exc_info=True)
 
@@ -1035,9 +1044,10 @@ def data_retrieval_repeater():
 
             if gvl.sendMqttData == True:
                 try:
-                    mqtt_topic = gvl.parameter_list[0].get('mqtt_topic', 'centauruspumps') if gvl.parameter_list else 'centauruspumps'
-                    logger.info("Sending MQTT data to topic '%s'", mqtt_topic)
-                    mqtt.publish(mqtt_topic, json.dumps(gvl.data_sendable_from_gvl))
+                    if mqtt.is_configured():
+                        mqtt_topic = gvl.parameter_list[0].get('mqtt_topic', 'centauruspumps') if gvl.parameter_list else 'centauruspumps'
+                        logger.info("Sending MQTT data to topic '%s'", mqtt_topic)
+                        mqtt.publish(mqtt_topic, json.dumps(gvl.data_sendable_from_gvl))
                     gvl.sendMqttData = False
                 except Exception as mqtt_err:
                     logger.error("Error publishing MQTT data: %s", mqtt_err, exc_info=True)

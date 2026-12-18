@@ -3911,3 +3911,13 @@ RuntimeError: Failed to open port on AMS router.
 2026-12-18 10:03:47 | INFO     | main | main:1082 | Shutdown requested before controller became available.
 2026-12-18 10:03:47 | INFO     | database | _cloud_sync_worker_loop:799 | Cloud sync background worker stopped
 2026-12-18 10:03:47 | INFO     | mqtt_service | disconnect:150 | MQTT client disconnected
+2026-12-18 11:32:22 | WARNING  | gvl | <module>:51 | Configuration file not found at C:\Vishal\Centaurus\centaurusPump\config.json; using environment variables / defaults
+2026-12-18 11:32:22 | WARNING  | gvl | <module>:71 | MQTT configuration ('mqtt') is missing or empty in config.json
+2026-12-18 11:32:22 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.69.1.1
+2026-12-18 11:32:22 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.71.1.1
+2026-12-18 11:32:22 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.68.1.1
+2026-12-18 11:32:22 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.82.1.1
+2026-12-18 11:32:22 | INFO     | plc | <module>:14 | Primary controller net_id: 192.168.20.69.1.1, port: 851
+2026-12-18 11:32:23 | INFO     | database | <module>:13 | database module loaded
+2026-12-18 11:32:23 | INFO     | main | <module>:31 | Attempting to import telegram_send_message
+2026-12-18 11:32:23 | WARNING  | main | <module>:35 | Telegram module ('telegram_send_message') not found; Telegram alerts disabled
