@@ -574,7 +574,7 @@ def get_local_db_stats():
 
 
 def insert_pump_batch_to_local(pump_list, diesel_pump_data=None, controller_name=None):
-    """Insert batch of pump records and diesel fuel record to local SQLite database."""
+    """Save pump and diesel fuel records into local SQLite first (with synced=0)."""
     global _local_db_ok, _last_saved_to_sqlite_dt, _last_saved_to_sqlite_monotonic
     timestamp = _format_dt()
     pump_values = []
@@ -964,12 +964,22 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
     synced_pumps_total = 0
     synced_fuel_total = 0
     synced_alerts_total = 0
-    batches_processed = 0
-    max_batches_per_pass = 25
+    db_name = target_cloud_params.get("database", "")
+    pre_stats = get_local_db_stats()
+    pending_before = pre_stats["pumps_pending"] + pre_stats["fuel_pending"] + pre_stats["alerts_pending"]
+    if pending_before > 0:
+        logger.info(
+            "Cloud sync started: %d pending rows (pumps=%d, fuel=%d, alerts=%d) -> %s.%s",
+            pending_before,
+            pre_stats["pumps_pending"],
+            pre_stats["fuel_pending"],
+            pre_stats["alerts_pending"],
+            db_name,
+            target_cloud_table,
+        )
 
     try:
-        while batches_processed < max_batches_per_pass:
-            batches_processed += 1
+        while True:
             with _local_db_lock:
                 with _open_local_conn(target_path) as local_conn:
                     with contextlib.closing(local_conn.cursor()) as local_cursor:
@@ -1131,30 +1141,39 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
 
 
 def _cloud_sync_worker_loop():
-    """Background worker that retries cloud sync on DB_RETRY_INTERVAL_SEC without blocking PLC/MQTT."""
-    logger.info("Cloud sync background worker started (retry_interval=%ds)", _get_retry_interval())
+    """Background thread: pushes pending SQLite rows to Cloud MySQL every 5 minutes (300s) without blocking PLC or MQTT."""
+    sync_interval = max(1, int(getattr(gvl, "SYNC_INTERVAL_SECONDS", 300)))
+    logger.info(
+        "Cloud sync background worker started (sync_interval=%ds, retry_interval=%ds)",
+        sync_interval,
+        _get_retry_interval(),
+    )
     _warned_unconfigured = False
+    # Schedule the first cloud sync 5 minutes after startup
+    next_sync_monotonic = time.monotonic() + sync_interval
+
     while not _sync_stop_event.is_set():
         try:
-            triggered = _sync_trigger_event.is_set()
-            if triggered:
-                _sync_trigger_event.clear()
-
-            is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
-            if not is_dummy and not is_cloud_db_configured():
-                if not _warned_unconfigured:
-                    logger.warning("Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).")
-                    _warned_unconfigured = True
-            else:
-                _warned_unconfigured = False
-                stats = get_local_db_stats()
-                has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
-                if has_pending and (_can_attempt_cloud_db() or is_dummy):
-                    transfer_and_delete_data()
+            now_mono = time.monotonic()
+            # Run sync only when the 5-minute timer is due
+            if now_mono >= next_sync_monotonic:
+                next_sync_monotonic = now_mono + sync_interval
+                is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+                if not is_dummy and not is_cloud_db_configured():
+                    if not _warned_unconfigured:
+                        logger.warning("Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).")
+                        _warned_unconfigured = True
+                else:
+                    _warned_unconfigured = False
+                    stats = get_local_db_stats()
+                    has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
+                    if has_pending and (_can_attempt_cloud_db() or is_dummy):
+                        transfer_and_delete_data()
         except Exception as e:
             logger.error("Unexpected error in cloud sync worker: %s", e, exc_info=True)
 
-        _sync_stop_event.wait(timeout=5)
+        wait_sec = min(5.0, max(0.5, next_sync_monotonic - time.monotonic()))
+        _sync_stop_event.wait(timeout=wait_sec)
     logger.info("Cloud sync background worker stopped")
 
 

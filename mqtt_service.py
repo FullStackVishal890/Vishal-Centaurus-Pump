@@ -45,6 +45,7 @@ def validate_mqtt_config(log_errors=True):
     raw_url = details.get("server_url", "")
     raw_port = details.get("port", None)
 
+    # Clean up host URL: remove spaces, hidden characters, mqtt:// prefix, slashes, and uppercase typos
     url_str = _HIDDEN_CHARS_RE.sub("", str(raw_url or "")).strip()
     scheme = ""
     scheme_match = _SCHEME_RE.match(url_str)
@@ -421,6 +422,7 @@ def connect(max_attempts=None, retry_delay=None, stop_event=None, background=Fal
                     gvl.mqtt_broker_details["user"],
                     gvl.mqtt_broker_details.get("pass", ""),
                 )
+            # Use TLS encryption on port 8883; port 1883 stays plain TCP
             if port_now == 8883:
                 mqttc.tls_set_context(ssl.create_default_context())
             _tls_configured = True

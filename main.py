@@ -1068,9 +1068,7 @@ def data_retrieval_repeater():
 
             # In your main.py, update the pump insertion logic:
 
-            # Save rule:
-            # Save immediately on the first cycle after startup (last_save_monotonic == 0.0),
-            # then every save_interval_sec (default 60s), plus immediate saves on pump status changes.
+            # Save to local SQLite on the first cycle right after startup, then every 60 seconds
             should_save_batch = False
             if (now_mono - last_save_monotonic) >= save_interval_sec:
                 should_save_batch = True
@@ -1098,7 +1096,6 @@ def data_retrieval_repeater():
                         ):
                             saved_any = True
                     if saved_any:
-                        db._sync_trigger_event.set()
                         consecutive_no_save_cycles = 0
                     else:
                         plc_reads_ok = any(st in ("OK", "DUMMY") for st in controller_statuses.values())
@@ -1172,7 +1169,7 @@ def data_retrieval_repeater():
                 )
 
                 # Guard: pending_rows keeps growing and last_sync is older than 2x sync interval
-                sync_interval = db._get_retry_interval()
+                sync_interval = max(db._get_retry_interval(), int(getattr(gvl, "SYNC_INTERVAL_SECONDS", 300)))
                 last_sync_mono = db_status.get("last_sync_monotonic")
                 sync_age = (now_mono - last_sync_mono) if last_sync_mono is not None else (now_mono - service_start_monotonic)
                 if pending_total > 0 and pending_total > prev_pending_total and sync_age > (2 * sync_interval):
@@ -1224,6 +1221,23 @@ def data_retrieval_repeater():
                         f"(attempts={db_status['retry_attempts']}, pending_rows={pending_total}). "
                         f"Records are safely buffered in local SQLite."
                     )
+
+                # Safety net: if Cloud DB stays down longer than MAX_OUTAGE_BEFORE_RESTART_SECONDS (30 min), restart once to recover
+                try:
+                    max_outage_sec = max(60, int(getattr(gvl, "MAX_OUTAGE_BEFORE_RESTART_SECONDS", 1800)))
+                    if db_status["down"] and db_status["down_seconds"] >= max_outage_sec:
+                        logger.critical(
+                            "Cloud DB unreachable for %.0fs (>= MAX_OUTAGE_BEFORE_RESTART_SECONDS=%ds); restarting service to recover.",
+                            db_status["down_seconds"],
+                            max_outage_sec,
+                            extra={"status_color": "red"},
+                        )
+                        restart_program(
+                            reason=f"Cloud DB outage exceeded {max_outage_sec}s ({int(db_status['down_seconds'])}s down)"
+                        )
+                        return
+                except Exception as outage_err:
+                    logger.error("Error in max-outage restart guard: %s", outage_err, exc_info=True)
 
             consecutive_errors = 0
         except Exception as loop_err:
