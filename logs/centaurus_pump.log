@@ -33189,3 +33189,48 @@ Overhead domestic tank water level 1:- 4
 2026-12-18 15:28:33 | INFO     | database | transfer_and_delete_data:1085 | [DUMMY SYNC] Marked 36 alert rows to `centaurus_alerts` (marked synced=1)
 2026-12-18 15:28:33 | INFO     | database | transfer_and_delete_data:1099 | Cloud sync: pushed 90 rows to centaurus_db.test_centaurus_water_pumps, 0 pending (pumps=0, fuel=0, alerts=0)
 2026-12-18 15:28:33 | INFO     | mqtt_service | disconnect:534 | MQTT client disconnected
+2026-12-18 15:52:56 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-18 15:52:56 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.69.1.1
+2026-12-18 15:52:56 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.71.1.1
+2026-12-18 15:52:56 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.68.1.1
+2026-12-18 15:52:56 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.82.1.1
+2026-12-18 15:52:56 | INFO     | plc | <module>:14 | Primary controller net_id: 192.168.20.69.1.1, port: 851
+2026-12-18 15:52:56 | INFO     | database | <module>:13 | database module loaded
+2026-12-18 15:52:56 | INFO     | main | <module>:31 | Attempting to import telegram_send_message
+2026-12-18 15:52:56 | INFO     | main | <module>:33 | Telegram module imported and connected
+2026-12-18 15:52:56 | INFO     | main | main:1263 | Starting Centaurus Pump Automation Service (PID=22980, USE_DUMMY_DATA=False, DB_RETRY_INTERVAL_SEC=120)
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:150 | ================ CONFIG SAFETY CHECK ================
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:151 | KEY                            | REQUIRED | STATUS   | VALUE (MASKED)
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:152 | ----------------------------------------------------------------------------
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | database.host                  | YES      | PRESENT  | claypo***.***.amazonaws.com
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | database.user                  | YES      | PRESENT  | cl***
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | database.password              | YES      | PRESENT  | *** (len=13)
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | database.database              | YES      | PRESENT  | centaurus_db
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | database.table                 | YES      | PRESENT  | centaurus_water_pumps
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | mqtt.server_url                | YES      | PRESENT  | k0779d26.ala.asia-southeast1.emqxsl.com
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | mqtt.port                      | YES      | PRESENT  | 8883
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | mqtt.user                      | NO       | PRESENT  | ce***
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | mqtt.pass                      | NO       | PRESENT  | *** (len=19)
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:163 | CENTAURUS_TELEGRAM_BOT_TOKEN   | NO       | MISSING  | <missing>
+2026-12-18 15:52:56 | INFO     | gvl | log_config_safety_table:168 | =====================================================
+2026-12-18 15:52:56 | INFO     | main | main:1275 | Cloud DB target (masked): host=claypo***.***.amazonaws.com | port=3306 | database=centaurus_db | table=centaurus_water_pumps
+2026-12-18 15:52:56 | INFO     | database | init_local_db:340 | Local SQLite database initialized at C:\Vishal\Centaurus\centaurusPump\local_centaurus.db
+2026-12-18 15:52:56 | INFO     | database | test_cloud_connection_at_startup:412 | Cloud MySQL: connected (claypo***.***.amazonaws.com:3306/centaurus_db -> centaurus_water_pumps)
+2026-12-18 15:52:56 | INFO     | database | _cloud_sync_worker_loop:1146 | Cloud sync background worker started (sync_interval=10s, retry_interval=120s)
+2026-12-18 15:52:56 | INFO     | main | _watchdog_loop:160 | Watchdog thread started (timeout=120s)
+2026-12-18 15:52:56 | INFO     | plc | check_controller_availability:54 | Attempt 1: Trying to connect to Centaurus pump controller on 192.168.20.69.1.1, port: 851
+2026-12-18 15:52:56 | ERROR    | plc | check_controller_availability:77 | Unable to connect to controller (attempt 1): Failed to open port on AMS router.
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\plc.py", line 68, in check_controller_availability
+    plc_in.open()
+    ~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\connection.py", line 196, in open
+    self._port = adsPortOpenEx()
+                 ~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\pyads_ex.py", line 436, in adsPortOpenEx
+    raise RuntimeError("Failed to open port on AMS router.")
+RuntimeError: Failed to open port on AMS router.
+2026-12-18 15:53:00 | INFO     | main | _handle_shutdown_signal:139 | Received shutdown signal (2); stopping service gracefully...
+2026-12-18 15:53:00 | INFO     | main | main:1303 | Shutdown requested before controller became available.
+2026-12-18 15:53:00 | INFO     | database | _cloud_sync_worker_loop:1177 | Cloud sync background worker stopped
+2026-12-18 15:53:00 | INFO     | mqtt_service | disconnect:536 | MQTT client disconnected
