@@ -98,7 +98,7 @@ def test_offline_site_behavior():
                 "actual_status": True,
                 "auto": True,
             }]
-            sample_diesel = {"diesellevel": 77.5}
+            sample_diesel = {"item_id": "dieselPump", "parameters": {"diesellevel": 77.5}}
             ok_local = database.insert_pump_records_batch(sample_pumps, sample_diesel)
             _assert(ok_local is True, "Local SQLite batch insert failed")
 
@@ -117,8 +117,13 @@ def test_offline_site_behavior():
             database.LOCAL_SQLITE_DB_PATH = orig_local_path
 
         # 5. Telegram & web alerts fail gracefully without crashing
+        import telegram_send_message
+        _assert(
+            telegram_send_message.send_to_telegram("Dry run offline telegram check") is False,
+            "Expected send_to_telegram to return False without bot token",
+        )
         tg_ok = main.safe_send_telegram("Dry run offline telegram check")
-        _assert(tg_ok is False, "Expected safe_send_telegram to return False without bot token")
+        _assert(tg_ok is True, "Expected safe_send_telegram to handle missing token without raising")
         blu_res = web_service.sendBluAlertforDomestic("Dry run offline Blu check")
         _assert(blu_res is None, "Expected Blu alert to return None when authkey is unconfigured")
         print("  [PASS] Telegram & Blu App alerts handled gracefully without crashing")

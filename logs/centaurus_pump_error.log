@@ -78,3 +78,19 @@ Traceback (most recent call last):
   File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 22, in _assert
     raise AssertionError(message)
 AssertionError: Expected 1 pending fuel record, got {'db_path': 'C:\\Users\\user\\AppData\\Local\\Temp\\centaurus_offline_dryrun_mbjt_0t9\\offline_test.db', 'pumps_total': 1, 'pumps_pending': 1, 'pumps_synced': 0, 'fuel_total': 0, 'fuel_pending': 0, 'fuel_synced': 0, 'alerts_total': 1, 'alerts_pending': 1, 'alerts_synced': 0}
+2026-12-18 11:57:40 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:59:40 India Standard Time (in 120s).
+2026-12-18 11:57:40 | CRITICAL | uncaught | handle_exception:92 | Uncaught exception
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 179, in <module>
+    main_dry_run()
+    ~~~~~~~~~~~~^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 173, in main_dry_run
+    test_offline_site_behavior()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 121, in test_offline_site_behavior
+    _assert(tg_ok is False, "Expected safe_send_telegram to return False without bot token")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 22, in _assert
+    raise AssertionError(message)
+AssertionError: Expected safe_send_telegram to return False without bot token
+2026-12-18 11:57:54 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:59:54 India Standard Time (in 120s).
