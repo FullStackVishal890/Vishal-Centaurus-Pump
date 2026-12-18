@@ -1,8 +1,8 @@
 {
   "mqtt": {
-    "server_url": "fortuitous-optician.cloudmqtt.com",
-    "user": "geopcxoy",
-    "pass": "osn07Rx4Eu-C",
+    "server_url": "k0779d26.ala.asia-southeast1.emqxsl.com",
+    "user": "centaurus_octopus",
+    "pass": "#cent@uru$_0ct0pus#",
     "port": 8883
   },
   "database": {

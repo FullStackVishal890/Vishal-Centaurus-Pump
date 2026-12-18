@@ -13,6 +13,7 @@ _tls_configured = False
 _loop_started = False
 _mqtt_retry_thread = None
 _mqtt_connected = False
+_connected_event = threading.Event()
 _last_skip_warn_monotonic = 0.0
 _SKIP_WARN_INTERVAL_SEC = 60.0
 _BACKOFF_DELAYS_SEC = (5, 10, 30, 60)
@@ -22,6 +23,9 @@ _last_mqtt_reason = ""
 _mqtt_down_alert_sent = False
 _recovery_callback = None
 
+_HIDDEN_CHARS_RE = re.compile(r"[\x00-\x1f\x7f\u200b-\u200d\ufeff]")
+_SCHEME_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*)://(.*)$")
+
 
 def set_recovery_callback(cb):
     """Register a callback(down_seconds, host, port) invoked when MQTT recovers after an outage."""
@@ -30,20 +34,56 @@ def set_recovery_callback(cb):
 
 
 def validate_mqtt_config(log_errors=True):
-    """Strictly validate mqtt.server_url and mqtt.port.
+    """Normalise and validate mqtt.server_url and mqtt.port.
 
-    Rejects schemes (mqtt://, tcp://, etc.), spaces, embedded ports, and trailing/embedded slashes.
+    Normalises schemes (mqtt://, tcp://, mqtts://, etc.), leading/trailing spaces,
+    hidden/control characters, trailing slashes/paths, embedded :port, and uppercase typos.
     Returns (is_valid, host, port, reason_or_none).
     """
     global _last_mqtt_reason
     details = getattr(gvl, "mqtt_broker_details", {}) or {}
     raw_url = details.get("server_url", "")
-    raw_port = details.get("port", 8883)
+    raw_port = details.get("port", None)
+
+    url_str = _HIDDEN_CHARS_RE.sub("", str(raw_url or "")).strip()
+    scheme = ""
+    scheme_match = _SCHEME_RE.match(url_str)
+    if scheme_match:
+        scheme = scheme_match.group(1).lower()
+        url_str = scheme_match.group(2).strip()
+
+    # Strip any path / trailing slashes
+    if "/" in url_str:
+        url_str = url_str.split("/", 1)[0].strip()
+
+    # Extract embedded :port if present (unless IPv6 bracketed literal)
+    embedded_port = None
+    if ":" in url_str and not (url_str.startswith("[") and url_str.endswith("]")):
+        host_part, port_part = url_str.rsplit(":", 1)
+        if port_part.isdigit():
+            embedded_port = int(port_part)
+            url_str = host_part.strip()
+        elif not port_part:
+            url_str = host_part.strip()
+
+    # Lowercase hostname to fix uppercase typos
+    host = url_str.lower()
+
+    if raw_port not in (None, ""):
+        port_candidate = raw_port
+    elif embedded_port is not None:
+        port_candidate = embedded_port
+    elif scheme in ("mqtts", "ssl"):
+        port_candidate = 8883
+    elif scheme in ("mqtt", "tcp"):
+        port_candidate = 1883
+    else:
+        port_candidate = 8883
 
     try:
-        port_val = int(8883 if raw_port in (None, "") else raw_port)
+        port_val = int(port_candidate)
     except (TypeError, ValueError):
-        reason = f"invalid mqtt.port {raw_port!r} (must be an integer 1..65535)"
+        reason = f"invalid mqtt.port {port_candidate!r} (must be an integer 1..65535)"
         if log_errors:
             logger.error("MQTT bad config value: %s", reason)
         _last_mqtt_reason = f"bad config: {reason}"
@@ -56,43 +96,24 @@ def validate_mqtt_config(log_errors=True):
         _last_mqtt_reason = f"bad config: {reason}"
         return False, "", port_val, reason
 
-    url_str = str(raw_url or "")
-    if not url_str.strip():
+    if not host:
         reason = "mqtt.server_url is missing or empty"
         if log_errors:
             logger.error("MQTT bad config value: %s", reason)
         _last_mqtt_reason = f"bad config: {reason}"
         return False, "", port_val, reason
 
-    if any(ch.isspace() for ch in url_str):
-        reason = f"mqtt.server_url {url_str!r} contains spaces (remove leading/trailing/internal whitespace)"
+    if any(ch.isspace() for ch in host):
+        reason = f"mqtt.server_url {raw_url!r} contains internal whitespace"
         if log_errors:
             logger.error("MQTT bad config value: %s", reason)
         _last_mqtt_reason = f"bad config: {reason}"
-        return False, url_str.strip(), port_val, reason
+        return False, host, port_val, reason
 
-    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url_str) or "://" in url_str:
-        reason = f"mqtt.server_url {url_str!r} must not include a scheme (e.g. mqtt://, tcp://); use a bare hostname"
-        if log_errors:
-            logger.error("MQTT bad config value: %s", reason)
-        _last_mqtt_reason = f"bad config: {reason}"
-        return False, url_str, port_val, reason
+    if log_errors and host != str(raw_url or ""):
+        logger.info("Normalised mqtt.server_url %r -> %r (port=%s)", raw_url, host, port_val)
 
-    if "/" in url_str:
-        reason = f"mqtt.server_url {url_str!r} must not contain slashes ('/')"
-        if log_errors:
-            logger.error("MQTT bad config value: %s", reason)
-        _last_mqtt_reason = f"bad config: {reason}"
-        return False, url_str, port_val, reason
-
-    if ":" in url_str and not (url_str.startswith("[") and url_str.endswith("]")):
-        reason = f"mqtt.server_url {url_str!r} must not contain an embedded port (':port'); set mqtt.port instead"
-        if log_errors:
-            logger.error("MQTT bad config value: %s", reason)
-        _last_mqtt_reason = f"bad config: {reason}"
-        return False, url_str, port_val, reason
-
-    return True, url_str, port_val, None
+    return True, host, port_val, None
 
 
 def preflight_check(timeout=5.0):
@@ -122,8 +143,12 @@ def preflight_check(timeout=5.0):
     except socket.gaierror as e:
         reason = f"DNS getaddrinfo failed: {e}"
         _last_mqtt_reason = reason
+        logger.error(
+            "MQTT host '%s' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN",
+            host,
+        )
         logger.warning(
-            "MQTT preflight FAILED | host=%s | port=%s | getaddrinfo=FAILED (%s) | tcp_reachable=False | cause=DNS (hostname cannot be resolved; check mqtt.server_url or DNS/internet)",
+            "MQTT preflight FAILED | host=%s | port=%s | getaddrinfo=FAILED (%s) | tcp_reachable=False | cause=DNS",
             host,
             port,
             e,
@@ -207,9 +232,24 @@ def handle_message(topic, payload):
         logger.error("Error handling MQTT message on topic '%s': %s", topic, e, exc_info=True)
 
 
-def on_connect(client, userdata, flags, rc):
+_USING_PAHO_V2 = hasattr(mqtt, "CallbackAPIVersion")
+
+
+def _reason_to_rc(reason_code):
+    """Convert a paho-mqtt v1 integer rc or v2 ReasonCode into an integer return code."""
+    if isinstance(reason_code, int):
+        return reason_code
+    is_failure = getattr(reason_code, "is_failure", None)
+    if is_failure is False:
+        return 0
+    val = getattr(reason_code, "value", None)
+    return int(val) if isinstance(val, int) else 1
+
+
+def on_connect(client, userdata, flags, reason_code, properties=None):
     """Handle MQTT broker connection and restore topic subscriptions."""
     global _mqtt_connected, _mqtt_down_since_monotonic, _last_mqtt_reason, _mqtt_down_alert_sent
+    rc = _reason_to_rc(reason_code)
     try:
         if rc == 0:
             down_secs = 0.0
@@ -220,6 +260,7 @@ def on_connect(client, userdata, flags, rc):
             _mqtt_down_since_monotonic = None
             _last_mqtt_reason = ""
             _mqtt_down_alert_sent = False
+            _connected_event.set()
             client.subscribe("centauruspumps-ask", 0)
             logger.info("MQTT connected (rc=0) and subscribed to 'centauruspumps-ask'", extra={"status_color": "green"})
             if was_alerted and _recovery_callback is not None:
@@ -232,24 +273,29 @@ def on_connect(client, userdata, flags, rc):
                 ).start()
         else:
             _mqtt_connected = False
+            _connected_event.clear()
             if _mqtt_down_since_monotonic is None:
                 _mqtt_down_since_monotonic = time.monotonic()
-            _last_mqtt_reason = f"broker returned rc={rc}"
-            logger.warning("MQTT connection returned non-zero rc=%s", rc)
+            _last_mqtt_reason = f"broker returned rc={rc} ({reason_code})"
+            logger.warning("MQTT connection returned non-zero rc=%s (%s)", rc, reason_code)
     except Exception as e:
         logger.error("Error in MQTT on_connect callback: %s", e, exc_info=True)
 
 
-def on_disconnect(client, userdata, rc):
-    """Handle MQTT disconnection and mark client disconnected."""
+def on_disconnect(client, userdata, *args):
+    """Handle MQTT disconnection and mark client disconnected (supports paho v1 and v2 signatures)."""
     global _mqtt_connected, _mqtt_down_since_monotonic, _last_mqtt_reason
     _mqtt_connected = False
+    _connected_event.clear()
     if _mqtt_down_since_monotonic is None:
         _mqtt_down_since_monotonic = time.monotonic()
+    # paho v1: (rc); paho v2: (disconnect_flags, reason_code, properties)
+    reason_code = args[1] if len(args) >= 2 else (args[0] if args else 0)
+    rc = _reason_to_rc(reason_code)
     try:
         if rc != 0:
             _last_mqtt_reason = f"unexpected disconnect (rc={rc})"
-            logger.warning("Unexpected MQTT disconnection (rc=%s). Reconnecting in background.", rc)
+            logger.warning("Unexpected MQTT disconnection (rc=%s). Reconnecting in background.", rc, extra={"status_color": "yellow"})
         else:
             _last_mqtt_reason = "disconnected cleanly"
             logger.info("MQTT disconnected cleanly (rc=0)")
@@ -265,11 +311,12 @@ def on_message(client, obj, msg):
         logger.error("Error in MQTT on_message callback: %s", e, exc_info=True)
 
 
-def on_publish(client, obj, mid):
-    pass
+def on_publish(client, obj, mid, reason_code=0, properties=None):
+    rc = _reason_to_rc(reason_code)
+    logger.info("MQTT on_publish confirmed (mid=%s, rc=%s)", mid, rc)
 
 
-def on_subscribe(client, obj, mid, granted_qos):
+def on_subscribe(client, obj, mid, granted_qos, properties=None):
     try:
         logger.info("MQTT subscribed: mid=%s, granted_qos=%s", mid, granted_qos)
     except Exception as e:
@@ -280,17 +327,22 @@ def on_log(client, obj, level, string):
     logger.debug("MQTT log [%s]: %s", level, string)
 
 
-# Use paho-mqtt v1 callback signature explicitly for paho-mqtt 2.x compatibility
-if hasattr(mqtt, "CallbackAPIVersion"):
-    mqttc = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1)
-else:
-    mqttc = mqtt.Client()
-mqttc.on_message = on_message
-mqttc.on_connect = on_connect
-mqttc.on_disconnect = on_disconnect
-mqttc.on_publish = on_publish
-mqttc.on_subscribe = on_subscribe
-mqttc.reconnect_delay_set(min_delay=5, max_delay=60)
+def _create_mqtt_client():
+    client_id = str((getattr(gvl, "mqtt_broker_details", {}) or {}).get("client_id") or "").strip()
+    if _USING_PAHO_V2:
+        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
+    else:
+        c = mqtt.Client(client_id=client_id)
+    c.on_message = on_message
+    c.on_connect = on_connect
+    c.on_disconnect = on_disconnect
+    c.on_publish = on_publish
+    c.on_subscribe = on_subscribe
+    c.reconnect_delay_set(min_delay=5, max_delay=60)
+    return c
+
+
+mqttc = _create_mqtt_client()
 
 
 def is_configured():
@@ -370,14 +422,16 @@ def connect(max_attempts=None, retry_delay=None, stop_event=None, background=Fal
                     gvl.mqtt_broker_details.get("pass", ""),
                 )
             if port_now == 8883:
-                mqttc.tls_set(tls_version=ssl.PROTOCOL_TLSv1_2)
+                mqttc.tls_set_context(ssl.create_default_context())
             _tls_configured = True
 
+        _connected_event.clear()
         mqttc.connect(host_now, port_now, keepalive=60)
         if not _loop_started:
             mqttc.loop_start()
             _loop_started = True
         logger.info("Initiated connection to MQTT broker %s:%s", host_now, port_now)
+        _connected_event.wait(timeout=3.0)
 
     def _connect_loop(start_attempt=1):
         global _last_mqtt_reason, _mqtt_down_since_monotonic
@@ -394,7 +448,13 @@ def connect(max_attempts=None, retry_delay=None, stop_event=None, background=Fal
                 if _mqtt_down_since_monotonic is None:
                     _mqtt_down_since_monotonic = time.monotonic()
                 delay = retry_delay if retry_delay is not None else _BACKOFF_DELAYS_SEC[min(attempts - 1, len(_BACKOFF_DELAYS_SEC) - 1)]
-                logger.warning("Unable to connect to MQTT (attempt %d, next retry in %ds): %s", attempts, delay, e)
+                logger.warning(
+                    "Unable to connect to MQTT (attempt %d, retrying in %ds): %s",
+                    attempts,
+                    delay,
+                    e,
+                    extra={"status_color": "yellow"},
+                )
                 if max_attempts is not None and attempts >= max_attempts:
                     raise RuntimeError(f"MQTT unavailable after {attempts} attempts") from e
                 if stop_event is not None:
@@ -411,7 +471,11 @@ def connect(max_attempts=None, retry_delay=None, stop_event=None, background=Fal
             _last_mqtt_reason = _classify_connect_error(e)
             if _mqtt_down_since_monotonic is None:
                 _mqtt_down_since_monotonic = time.monotonic()
-            logger.warning("MQTT broker unreachable at startup (%s); retrying in background (5s->10s->30s->60s).", e)
+            logger.warning(
+                "MQTT broker unreachable at startup (%s); retrying in background (5s->10s->30s->60s).",
+                e,
+                extra={"status_color": "yellow"},
+            )
             if _mqtt_retry_thread is None or not _mqtt_retry_thread.is_alive():
                 _mqtt_retry_thread = threading.Thread(
                     target=_connect_loop,

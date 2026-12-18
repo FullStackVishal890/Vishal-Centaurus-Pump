@@ -111,3 +111,17 @@ Traceback (most recent call last):
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 UnboundLocalError: cannot access local variable '_last_pending_growth_alert_monotonic' where it is not associated with a value
 2026-12-18 14:06:20 | ERROR    | database | _record_cloud_failure:158 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 14:08:20 India Standard Time (in 120s).
+2026-12-18 14:36:09 | ERROR    | database | _record_cloud_failure:158 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 14:38:09 India Standard Time (in 120s).
+2026-12-18 14:36:09 | ERROR    | mqtt_service | preflight_check:146 | MQTT host 'k0779d26.ala.asia-southeast1.emqxsl.com' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN
+2026-12-18 14:37:16 | ERROR    | plc | check_controller_availability:77 | Unable to connect to controller (attempt 1): Failed to open port on AMS router.
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\plc.py", line 68, in check_controller_availability
+    plc_in.open()
+    ~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\connection.py", line 196, in open
+    self._port = adsPortOpenEx()
+                 ~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\pyads_ex.py", line 436, in adsPortOpenEx
+    raise RuntimeError("Failed to open port on AMS router.")
+RuntimeError: Failed to open port on AMS router.
+2026-12-18 14:39:02 | CRITICAL | main | main:1277 | Refusing to run USE_DUMMY_DATA=True against non-test target table 'centaurus_water_pumps'. Set a 'test_' prefixed table in config.json ('database.table') or set 'database.allow_dummy_on_prod_table': true / CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE=true.
