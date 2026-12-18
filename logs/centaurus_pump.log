@@ -3921,3 +3921,32 @@ RuntimeError: Failed to open port on AMS router.
 2026-12-18 11:32:23 | INFO     | database | <module>:13 | database module loaded
 2026-12-18 11:32:23 | INFO     | main | <module>:31 | Attempting to import telegram_send_message
 2026-12-18 11:32:23 | WARNING  | main | <module>:35 | Telegram module ('telegram_send_message') not found; Telegram alerts disabled
+2026-12-18 11:37:12 | ERROR    | gvl | <module>:62 | Failed to load configuration from C:\Vishal\config.json: [Errno 13] Permission denied: 'C:\\Vishal\\config.json'; using environment variables / defaults
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\gvl.py", line 56, in <module>
+    with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: 'C:\\Vishal\\config.json'
+2026-12-18 11:37:12 | WARNING  | gvl | <module>:80 | MQTT configuration ('mqtt') is missing or empty in config.json
+2026-12-18 11:37:12 | INFO     | database | <module>:13 | database module loaded
+2026-12-18 11:37:12 | INFO     | database | init_local_db:195 | Local SQLite database initialized at C:\Vishal\Centaurus\centaurusPump\local_centaurus.db
+2026-12-18 11:37:28 | WARNING  | gvl | <module>:60 | Configuration file not found at C:\Vishal\Centaurus\config.json; using environment variables / defaults
+2026-12-18 11:37:28 | WARNING  | gvl | <module>:80 | MQTT configuration ('mqtt') is missing or empty in config.json
+2026-12-18 11:37:28 | INFO     | database | <module>:13 | database module loaded
+2026-12-18 11:37:28 | INFO     | database | init_local_db:195 | Local SQLite database initialized at C:\Vishal\Centaurus\centaurusPump\local_centaurus.db
+2026-12-18 11:38:48 | WARNING  | gvl | <module>:60 | Configuration file not found at C:\Vishal\Centaurus\config.json; using environment variables / defaults
+2026-12-18 11:38:48 | WARNING  | gvl | <module>:80 | MQTT configuration ('mqtt') is missing or empty in config.json
+2026-12-18 11:38:48 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.69.1.1
+2026-12-18 11:38:48 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.71.1.1
+2026-12-18 11:38:48 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.68.1.1
+2026-12-18 11:38:48 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.82.1.1
+2026-12-18 11:38:48 | INFO     | plc | <module>:14 | Primary controller net_id: 192.168.20.69.1.1, port: 851
+2026-12-18 11:38:48 | INFO     | database | <module>:13 | database module loaded
+2026-12-18 11:38:48 | INFO     | main | <module>:31 | Attempting to import telegram_send_message
+2026-12-18 11:38:48 | WARNING  | main | <module>:35 | Telegram module ('telegram_send_message') not found; Telegram alerts disabled
+2026-12-18 11:38:48 | INFO     | database | init_local_db:195 | Local SQLite database initialized at C:\Vishal\Centaurus\centaurusPump\local_centaurus.db
+2026-12-18 11:38:48 | INFO     | database | _cloud_sync_worker_loop:789 | Cloud sync background worker started (retry_interval=120s)
+2026-12-18 11:38:48 | WARNING  | database | _cloud_sync_worker_loop:800 | Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).
+2026-12-18 11:38:49 | INFO     | database | _cloud_sync_worker_loop:812 | Cloud sync background worker stopped
+2026-12-18 11:38:49 | WARNING  | mqtt_service | connect:85 | MQTT broker details not configured; skipping MQTT connection.
+2026-12-18 11:38:49 | WARNING  | main | safe_send_telegram:43 | Telegram module not available; skipping message: test

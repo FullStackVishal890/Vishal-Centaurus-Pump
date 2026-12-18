@@ -68,6 +68,11 @@ def _get_active_sqlite_path():
     return LOCAL_SQLITE_DB_PATH
 
 
+def is_cloud_db_configured():
+    """Return True if a cloud MySQL host is configured."""
+    return bool(getattr(gvl, "cloud_db_config", {}).get("host"))
+
+
 def _get_retry_interval():
     """Return configured DB retry interval in seconds (default 120)."""
     return max(1, int(getattr(gvl, "DB_RETRY_INTERVAL_SEC", 120)))
@@ -668,7 +673,7 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                     is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
                     if not is_dummy:
                         if not target_cloud_params.get("host"):
-                            _record_cloud_failure("Cloud DB host is not configured")
+                            logger.warning("Cloud DB host is not configured; skipping cloud sync (records remain buffered locally).")
                             return False
                         params = dict(target_cloud_params)
                         params.setdefault("connection_timeout", 15)
@@ -782,16 +787,24 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
 def _cloud_sync_worker_loop():
     """Background worker that retries cloud sync on DB_RETRY_INTERVAL_SEC without blocking PLC/MQTT."""
     logger.info("Cloud sync background worker started (retry_interval=%ds)", _get_retry_interval())
+    _warned_unconfigured = False
     while not _sync_stop_event.is_set():
         try:
             triggered = _sync_trigger_event.is_set()
             if triggered:
                 _sync_trigger_event.clear()
 
-            stats = get_local_db_stats()
-            has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
-            if has_pending and (_can_attempt_cloud_db() or getattr(gvl, "USE_DUMMY_DATA", False)):
-                transfer_and_delete_data()
+            is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+            if not is_dummy and not is_cloud_db_configured():
+                if not _warned_unconfigured:
+                    logger.warning("Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).")
+                    _warned_unconfigured = True
+            else:
+                _warned_unconfigured = False
+                stats = get_local_db_stats()
+                has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
+                if has_pending and (_can_attempt_cloud_db() or is_dummy):
+                    transfer_and_delete_data()
         except Exception as e:
             logger.error("Unexpected error in cloud sync worker: %s", e, exc_info=True)
 

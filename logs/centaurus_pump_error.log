@@ -43,3 +43,9 @@ Traceback (most recent call last):
   File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\pyads_ex.py", line 436, in adsPortOpenEx
     raise RuntimeError("Failed to open port on AMS router.")
 RuntimeError: Failed to open port on AMS router.
+2026-12-18 11:37:12 | ERROR    | gvl | <module>:62 | Failed to load configuration from C:\Vishal\config.json: [Errno 13] Permission denied: 'C:\\Vishal\\config.json'; using environment variables / defaults
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\gvl.py", line 56, in <module>
+    with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: 'C:\\Vishal\\config.json'
