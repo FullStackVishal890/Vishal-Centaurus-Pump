@@ -11,7 +11,7 @@
     "password": "Claypot#2202$",
     "database": "centaurus_db",
     "port": 3306,
-    "table": "centaurus_water_pumps",
+    "table": "test_centaurus_water_pumps",
     "fuel_table": "centaurusDieselpumpFuel",
     "alerts_table": "centaurus_alerts"
   },

@@ -173,3 +173,48 @@ AttributeError: module 'database' has no attribute 'test_cloud_connection'. Did 
 2026-12-18 16:19:22 | ERROR    | mqtt_service | preflight_check:147 | MQTT host 'k0779d26.ala.asia-southeast1.emqxsl.com' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN
 2026-12-18 16:46:48 | ERROR    | database | _record_cloud_failure:158 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 16:48:48 India Standard Time (in 120s).
 2026-12-18 16:46:48 | ERROR    | mqtt_service | preflight_check:147 | MQTT host 'k0779d26.ala.asia-southeast1.emqxsl.com' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN
+2026-12-18 17:06:05 | CRITICAL | uncaught | handle_exception:194 | Uncaught exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\network.py", line 732, in open_connection
+    addrinfos = socket.getaddrinfo(
+        self.server_host,
+    ...<3 lines>...
+        socket.SOL_TCP,
+    )
+  File "C:\Program Files\Python314\Lib\socket.py", line 989, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\diag_mysql.py", line 8, in <module>
+    conn = mysql.connector.connect(**cfg)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\pooling.py", line 323, in connect
+    return MySQLConnection(*args, **kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\connection.py", line 179, in __init__
+    self.connect(**kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\abstracts.py", line 1426, in connect
+    self._open_connection()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\connection.py", line 370, in _open_connection
+    self._socket.open_connection()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\network.py", line 752, in open_connection
+    raise InterfaceError(
+    ...<2 lines>...
+    ) from err
+mysql.connector.errors.InterfaceError: 2003: Can't connect to MySQL server on 'claypot-db-instance.ci3ywfy1btrn.ap-south-1.rds.amazonaws.com:3306' (Errno 11001: getaddrinfo failed)
+2026-12-18 17:08:18 | CRITICAL | uncaught | handle_exception:194 | Uncaught exception
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import plc, gvl; import pyads; c = pyads.Connection(gvl.parameter_list[0]['controllers'][0]['controller_net_id'], gvl.controller_port); c.open(); print('PLC OPEN OK'); c.close()
+                                                                                                                                            ~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\connection.py", line 196, in open
+    self._port = adsPortOpenEx()
+                 ~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\pyads_ex.py", line 436, in adsPortOpenEx
+    raise RuntimeError("Failed to open port on AMS router.")
+RuntimeError: Failed to open port on AMS router.

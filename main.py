@@ -1086,12 +1086,13 @@ def data_retrieval_repeater():
 
                     # Persist each controller's records to local SQLite first (isolated per controller)
                     saved_any = False
+                    first_sync_pending = db.get_db_status_summary().get("last_sync_monotonic") is None
                     for nid, ctrl_pumps in pumps_by_ctrl.items():
                         ctrl_name = controller_name_map.get(nid, nid or "unknown")
                         if db.insert_pump_records_batch(
                             ctrl_pumps,
                             diesel_by_ctrl.get(nid),
-                            trigger_sync=False,
+                            trigger_sync=first_sync_pending,
                             controller_name=ctrl_name,
                         ):
                             saved_any = True

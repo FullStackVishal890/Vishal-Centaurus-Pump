@@ -333,6 +333,9 @@ def init_local_db(db_path=None):
                 _ensure_column(conn, "local_centaurus_water_pumps", "controller_net_id", "TEXT DEFAULT ''")
                 _ensure_synced_column(conn, "local_centaurus_diesel_fuel")
                 _ensure_synced_column(conn, "local_centaurus_alerts")
+                conn.execute("UPDATE local_centaurus_water_pumps SET synced = 0 WHERE synced IS NULL")
+                conn.execute("UPDATE local_centaurus_diesel_fuel SET synced = 0 WHERE synced IS NULL")
+                conn.execute("UPDATE local_centaurus_alerts SET synced = 0 WHERE synced IS NULL")
                 _backfill_controller_net_id(conn)
                 conn.commit()
             _initialized_db_paths.add(target_path)
@@ -669,7 +672,7 @@ def insert_pump_batch_to_local(pump_list, diesel_pump_data=None, controller_name
             return True
         except Exception as e:
             _local_db_ok = False
-            logger.error("Error in local SQLite batch insert (%s); buffering in memory: %s", e, exc_info=True)
+            logger.error("Error in local SQLite batch insert; buffering in memory: %s", e, exc_info=True)
             with _memory_buffer_lock:
                 for rec in pump_values:
                     _memory_buffer.append(("pump", rec))
@@ -979,28 +982,39 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
         )
 
     try:
+        # Snapshot current max IDs so continuous status-change inserts don't keep the loop open indefinitely
+        with _local_db_lock:
+            with _open_local_conn(target_path) as local_conn:
+                with contextlib.closing(local_conn.cursor()) as local_cursor:
+                    local_cursor.execute(f"SELECT COALESCE(MAX(id), 0) FROM {target_local_table} WHERE synced = 0")
+                    max_pump_id = local_cursor.fetchone()[0] or 0
+                    local_cursor.execute("SELECT COALESCE(MAX(local_id), 0) FROM local_centaurus_diesel_fuel WHERE synced = 0")
+                    max_fuel_id = local_cursor.fetchone()[0] or 0
+                    local_cursor.execute("SELECT COALESCE(MAX(id), 0) FROM local_centaurus_alerts WHERE synced = 0")
+                    max_alert_id = local_cursor.fetchone()[0] or 0
+
         while True:
             with _local_db_lock:
                 with _open_local_conn(target_path) as local_conn:
                     with contextlib.closing(local_conn.cursor()) as local_cursor:
                         local_cursor.execute(
                             f"SELECT id, pump_id, pump_name, run_status, trip_status, dt, DP_status, actual_status, auto, controller_net_id "
-                            f"FROM {target_local_table} WHERE synced = 0 ORDER BY id ASC LIMIT ?",
-                            (SYNC_BATCH_SIZE,),
+                            f"FROM {target_local_table} WHERE synced = 0 AND id <= ? ORDER BY id ASC LIMIT ?",
+                            (max_pump_id, SYNC_BATCH_SIZE),
                         )
                         pump_rows = local_cursor.fetchall()
 
                         local_cursor.execute(
                             "SELECT local_id, fuelLevel, dt, tm, dttm FROM local_centaurus_diesel_fuel "
-                            "WHERE synced = 0 ORDER BY local_id ASC LIMIT ?",
-                            (SYNC_BATCH_SIZE,),
+                            "WHERE synced = 0 AND local_id <= ? ORDER BY local_id ASC LIMIT ?",
+                            (max_fuel_id, SYNC_BATCH_SIZE),
                         )
                         fuel_rows = local_cursor.fetchall()
 
                         local_cursor.execute(
                             "SELECT id, dt, type, message, ack FROM local_centaurus_alerts "
-                            "WHERE synced = 0 ORDER BY id ASC LIMIT ?",
-                            (SYNC_BATCH_SIZE,),
+                            "WHERE synced = 0 AND id <= ? ORDER BY id ASC LIMIT ?",
+                            (max_alert_id, SYNC_BATCH_SIZE),
                         )
                         alert_rows = local_cursor.fetchall()
 
@@ -1141,7 +1155,7 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
 
 
 def _cloud_sync_worker_loop():
-    """Background thread: pushes pending SQLite rows to Cloud MySQL every 5 minutes (300s) without blocking PLC or MQTT."""
+    """Background thread: runs first real sync soon after startup, then pushes pending SQLite rows every sync_interval."""
     sync_interval = int(gvl.SYNC_INTERVAL_SECONDS)
     logger.info(
         "Cloud sync background worker started (sync_interval=%ds, retry_interval=%ds)",
@@ -1149,10 +1163,13 @@ def _cloud_sync_worker_loop():
         _get_retry_interval(),
     )
     _warned_unconfigured = False
+    first_wait = min(10, sync_interval)
+    _sync_stop_event.wait(timeout=first_wait)
 
-    while not _sync_stop_event.wait(timeout=sync_interval):
+    while not _sync_stop_event.is_set():
         try:
             is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+            dummy_sync_cloud = os.environ.get("CENTAURUS_DUMMY_SYNC_CLOUD", "false").strip().lower() in ("1", "true", "yes")
             if not is_dummy and not is_cloud_db_configured():
                 if not _warned_unconfigured:
                     logger.warning("Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).")
@@ -1161,10 +1178,20 @@ def _cloud_sync_worker_loop():
                 _warned_unconfigured = False
                 stats = get_local_db_stats()
                 has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
-                if has_pending and (_can_attempt_cloud_db() or is_dummy):
+                if has_pending and (_can_attempt_cloud_db() or (is_dummy and not dummy_sync_cloud)):
                     transfer_and_delete_data()
         except Exception as e:
             logger.error("Unexpected error in cloud sync worker: %s", e, exc_info=True)
+
+        # Before first real sync succeeds, wake promptly on trigger or after 5s; afterwards wait sync_interval.
+        with _retry_state_lock:
+            has_synced_once = _last_sync_success_monotonic is not None
+        if not has_synced_once:
+            _sync_trigger_event.wait(timeout=min(5, sync_interval))
+            _sync_trigger_event.clear()
+        else:
+            if _sync_stop_event.wait(timeout=sync_interval):
+                break
 
     logger.info("Cloud sync background worker stopped")
 
