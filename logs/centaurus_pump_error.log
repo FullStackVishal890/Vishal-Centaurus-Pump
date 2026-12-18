@@ -125,3 +125,28 @@ Traceback (most recent call last):
     raise RuntimeError("Failed to open port on AMS router.")
 RuntimeError: Failed to open port on AMS router.
 2026-12-18 14:39:02 | CRITICAL | main | main:1277 | Refusing to run USE_DUMMY_DATA=True against non-test target table 'centaurus_water_pumps'. Set a 'test_' prefixed table in config.json ('database.table') or set 'database.allow_dummy_on_prod_table': true / CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE=true.
+2026-12-18 14:53:08 | CRITICAL | uncaught | handle_exception:178 | Uncaught exception
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import database; ok = database.test_cloud_connection() if hasattr(database, 'test_cloud_connection') else database.connect_cloud_db(); print('cloud_db:', bool(ok), 'status:', database.get_cloud_db_status() if hasattr(database, 'get_cloud_db_status') else '')
+                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'database' has no attribute 'connect_cloud_db'
+2026-12-18 15:06:32 | ERROR    | database | _record_cloud_failure:158 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 15:08:32 India Standard Time (in 120s).
+2026-12-18 15:06:32 | ERROR    | mqtt_service | preflight_check:146 | MQTT host 'k0779d26.ala.asia-southeast1.emqxsl.com' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN
+2026-12-18 15:07:01 | CRITICAL | uncaught | handle_exception:178 | Uncaught exception
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    cur.execute('SELECT COUNT(*), MAX(dt) FROM 	est_centaurus_water_pumps')
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\cursor.py", line 537, in execute
+    self._handle_result(self._connection.cmd_query(stmt))
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\opentelemetry\context_propagation.py", line 97, in wrapper
+    return method(cnx, *args, **kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\connection.py", line 872, in cmd_query
+    result = self._handle_result(self._send_cmd(ServerCmd.QUERY, query))
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\mysql\connector\connection.py", line 648, in _handle_result
+    raise get_exception(packet)
+mysql.connector.errors.ProgrammingError: 1146 (42S02): Table 'centaurus_db.est_centaurus_water_pumps' doesn't exist
+2026-12-18 15:11:41 | ERROR    | main | data_retrieval_repeater:1179 | No-silent-data-loss guard: pending_rows growing (17 -> 20) and last_sync is 240s old (> 2x sync interval 240s)
+2026-12-18 15:12:41 | ERROR    | main | data_retrieval_repeater:1179 | No-silent-data-loss guard: pending_rows growing (20 -> 30) and last_sync is 300s old (> 2x sync interval 240s)

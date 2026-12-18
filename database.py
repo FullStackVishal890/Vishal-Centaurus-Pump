@@ -161,7 +161,19 @@ def _record_cloud_failure(err_msg):
         err_msg,
         next_retry_dt.strftime("%Y-%m-%d %H:%M:%S %Z"),
         interval,
+        extra={"status_color": "red"},
     )
+
+
+def _record_cloud_connected_only():
+    """Mark cloud DB reachable at startup without updating last_sync (which tracks real row syncs)."""
+    global _cloud_db_down, _cloud_db_connected, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_error
+    with _retry_state_lock:
+        _cloud_db_down = False
+        _cloud_db_connected = True
+        _cloud_retry_attempts = 0
+        _cloud_down_since_monotonic = None
+        _last_sync_error = None
 
 
 def _record_cloud_success():
@@ -396,7 +408,7 @@ def test_cloud_connection_at_startup():
     try:
         conn = mysql.connector.connect(**params)
         ensure_cloud_tables(conn, pumps_tbl, fuel_tbl, alerts_tbl)
-        _record_cloud_success()
+        _record_cloud_connected_only()
         logger.info(
             "Cloud MySQL: connected (%s:%s/%s -> %s)",
             _mask_host(params.get("host")),
@@ -952,9 +964,12 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
     synced_pumps_total = 0
     synced_fuel_total = 0
     synced_alerts_total = 0
+    batches_processed = 0
+    max_batches_per_pass = 25
 
     try:
-        while True:
+        while batches_processed < max_batches_per_pass:
+            batches_processed += 1
             with _local_db_lock:
                 with _open_local_conn(target_path) as local_conn:
                     with contextlib.closing(local_conn.cursor()) as local_cursor:
@@ -1013,6 +1028,8 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                     cloud_cursor.executemany(sql_pump, pump_payload)
                     cloud_conn.commit()
                 _mark_local_synced(target_path, target_local_table, "id", pump_ids)
+                if use_real_cloud:
+                    _record_cloud_success()
                 synced_pumps_total += len(pump_rows)
                 logger.info(
                     "%s %d pump rows to `%s` (marked synced=1)",
@@ -1033,6 +1050,8 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                     cloud_cursor.executemany(sql_fuel, fuel_payload)
                     cloud_conn.commit()
                 _mark_local_synced(target_path, "local_centaurus_diesel_fuel", "local_id", fuel_ids)
+                if use_real_cloud:
+                    _record_cloud_success()
                 synced_fuel_total += len(fuel_rows)
                 logger.info(
                     "%s %d diesel fuel rows to `%s` (marked synced=1)",
@@ -1050,6 +1069,8 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                     cloud_cursor.executemany(sql_alert, alert_payload)
                     cloud_conn.commit()
                 _mark_local_synced(target_path, "local_centaurus_alerts", "id", alert_ids)
+                if use_real_cloud:
+                    _record_cloud_success()
                 synced_alerts_total += len(alert_rows)
                 logger.info(
                     "%s %d alert rows to `%s` (marked synced=1)",
@@ -1064,14 +1085,17 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                 _record_cloud_success()
             stats = get_local_db_stats()
             pending_after = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
+            db_name = target_cloud_params.get("database", "")
             logger.info(
-                "Cloud sync: pushed %d rows to %s, %d pending (pumps=%d, fuel=%d, alerts=%d)",
+                "Cloud sync: pushed %d rows to %s.%s, %d pending (pumps=%d, fuel=%d, alerts=%d)",
                 total_pushed,
+                db_name,
                 target_cloud_table,
                 pending_after,
                 stats["pumps_pending"],
                 stats["fuel_pending"],
                 stats["alerts_pending"],
+                extra={"status_color": "green"},
             )
             cleanup_old_synced_records()
         return True
@@ -1084,7 +1108,13 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
                 pass
         return False
     except Exception as error:
+        logger.error("Cloud sync unexpected error: %s", error, exc_info=True)
         _record_cloud_failure(str(error))
+        if cloud_conn is not None:
+            try:
+                cloud_conn.rollback()
+            except Exception:
+                pass
         return False
     finally:
         if cloud_cursor is not None:

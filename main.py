@@ -472,7 +472,8 @@ def data_retrieval_repeater():
     prev_pending_total = 0
     service_start_monotonic = time.monotonic()
     last_summary_monotonic = 0.0
-    last_dummy_save_monotonic = 0.0
+    last_save_monotonic = 0.0
+    save_interval_sec = float(os.environ.get("CENTAURUS_DB_SAVE_INTERVAL_SEC", "60"))
     controller_statuses = {}
     controller_name_map = {}
     for dev in getattr(gvl, "parameter_list", []) or []:
@@ -1068,20 +1069,12 @@ def data_retrieval_repeater():
             # In your main.py, update the pump insertion logic:
 
             # Save rule:
-            # - Production (USE_DUMMY_DATA=False): save full snapshot to SQLite every 10 minutes (dt.minute % 10 == 0)
-            #   plus immediate saves on pump trip/actual/auto status changes above.
-            # - Dummy mode (USE_DUMMY_DATA=True): save every 60 seconds for end-to-end pipeline verification.
+            # Save immediately on the first cycle after startup (last_save_monotonic == 0.0),
+            # then every save_interval_sec (default 60s), plus immediate saves on pump status changes.
             should_save_batch = False
-            if is_dummy:
-                if (now_mono - last_dummy_save_monotonic) >= 60.0:
-                    should_save_batch = True
-                    last_dummy_save_monotonic = now_mono
-            elif dt.minute % 10 == 0:
-                if not dbWritten:
-                    should_save_batch = True
-                    dbWritten = True
-            else:
-                dbWritten = False
+            if (now_mono - last_save_monotonic) >= save_interval_sec:
+                should_save_batch = True
+                last_save_monotonic = now_mono
 
             if should_save_batch:
                 try:
