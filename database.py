@@ -219,7 +219,7 @@ def get_cloud_connection():
 
         params = dict(gvl.cloud_db_config or cloud_conn_params)
         if not params.get("host"):
-            _record_cloud_failure("Cloud DB host is not configured")
+            logger.warning("Cloud DB host is not configured; skipping cloud connection.")
             return None
 
         try:
@@ -852,10 +852,13 @@ def insert_blu_ticket_record(alert_id, blu_ticket_id):
     if getattr(gvl, "USE_DUMMY_DATA", False):
         logger.info("[DUMMY] Skipping Blu ticket DB insert (alert_id=%s, blu_id=%s)", alert_id, blu_ticket_id)
         return True
+    params = dict(gvl.cloud_db_config or cloud_conn_params)
+    if not params.get("host"):
+        logger.warning("Cloud DB host is not configured; skipping Blu ticket DB insert.")
+        return False
     mydb = None
     mycursor = None
     try:
-        params = dict(gvl.cloud_db_config or cloud_conn_params)
         params.setdefault("connection_timeout", 15)
         mydb = mysql.connector.connect(**params)
         mycursor = mydb.cursor()
@@ -887,10 +890,13 @@ def insert_blu_ticket_record(alert_id, blu_ticket_id):
 def get_previous_em_records():
     if getattr(gvl, "USE_DUMMY_DATA", False):
         return [0, 0, 0]
+    params = dict(gvl.cloud_db_config or cloud_conn_params)
+    if not params.get("host"):
+        logger.warning("Cloud DB host is not configured; returning default EM records [0, 0, 0].")
+        return [0, 0, 0]
     mydb = None
     mycursor = None
     try:
-        params = dict(gvl.cloud_db_config or cloud_conn_params)
         params.setdefault("connection_timeout", 15)
         mydb = mysql.connector.connect(**params)
         mycursor = mydb.cursor()
@@ -911,6 +917,9 @@ def get_previous_em_records():
         em8PrevKwh = x[0][0] if x else 0
 
         return [em5PrevKwh, em6PrevKwh, em8PrevKwh]
+    except mysql.connector.Error as e:
+        logger.warning("Cloud DB unavailable while retrieving EM records (returning [0, 0, 0]): %s", e)
+        return [0, 0, 0]
     except Exception as e:
         logger.error("Error while retrieving em5,em6,em8 data from database: %s", e, exc_info=True)
         return [0, 0, 0]

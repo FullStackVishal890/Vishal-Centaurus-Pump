@@ -66,18 +66,15 @@ except Exception as e:
 # MQTT CONFIGURATION
 # ============================================================
 
-mqtt_broker_details = config.get("mqtt", {})
-if not mqtt_broker_details:
-    env_mqtt_url = os.environ.get("CENTAURUS_MQTT_URL")
-    if env_mqtt_url:
-        mqtt_broker_details = {
-            "server_url": env_mqtt_url,
-            "user": os.environ.get("CENTAURUS_MQTT_USER", ""),
-            "pass": os.environ.get("CENTAURUS_MQTT_PASS", ""),
-            "port": int(os.environ.get("CENTAURUS_MQTT_PORT", "8883")),
-        }
-if not mqtt_broker_details:
-    logger.warning("MQTT configuration ('mqtt') is missing or empty in config.json")
+_cfg_mqtt = config.get("mqtt", {})
+mqtt_broker_details = {
+    "server_url": os.environ.get("CENTAURUS_MQTT_URL", _cfg_mqtt.get("server_url", "")),
+    "user": os.environ.get("CENTAURUS_MQTT_USER", _cfg_mqtt.get("user", "")),
+    "pass": os.environ.get("CENTAURUS_MQTT_PASS", _cfg_mqtt.get("pass", "")),
+    "port": int(os.environ.get("CENTAURUS_MQTT_PORT", _cfg_mqtt.get("port", 8883))),
+}
+if not mqtt_broker_details.get("server_url"):
+    logger.warning("MQTT configuration ('mqtt.server_url') is missing or empty in config.json")
 else:
     logger.info("MQTT configuration loaded successfully")
 

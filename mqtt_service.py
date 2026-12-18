@@ -1,5 +1,6 @@
 import ssl
 import time
+import threading
 import paho.mqtt.client as mqtt
 import gvl
 from app_logger import get_logger
@@ -7,6 +8,7 @@ from app_logger import get_logger
 logger = get_logger(__name__)
 
 _tls_configured = False
+_mqtt_retry_thread = None
 
 
 def handle_message(topic, payload):
@@ -77,55 +79,78 @@ def is_configured():
     return bool(gvl.mqtt_broker_details and gvl.mqtt_broker_details.get("server_url"))
 
 
-def connect(max_attempts=None, retry_delay=10, stop_event=None):
-    """Connect to the MQTT broker with retry and TLS/auth setup."""
-    global _tls_configured
+def connect(max_attempts=None, retry_delay=10, stop_event=None, background=False):
+    """Connect to the MQTT broker with retry and TLS/auth setup.
+
+    When background=True, attempts an initial connection once and, if the
+    broker is unreachable (e.g. no internet on site), continues retrying in
+    a daemon thread so PLC polling and local SQLite buffering are never blocked.
+    """
+    global _tls_configured, _mqtt_retry_thread
 
     if not is_configured():
         logger.warning("MQTT broker details not configured; skipping MQTT connection.")
         return False
 
-    is_mqtt_connected = False
-    attempts = 0
+    def _try_connect_once():
+        global _tls_configured
+        if not _tls_configured:
+            if gvl.mqtt_broker_details.get("user"):
+                mqttc.username_pw_set(
+                    gvl.mqtt_broker_details["user"],
+                    gvl.mqtt_broker_details.get("pass", ""),
+                )
+            mqttc.tls_set(tls_version=ssl.PROTOCOL_TLSv1_2)
+            _tls_configured = True
 
-    while not is_mqtt_connected:
-        if stop_event is not None and stop_event.is_set():
-            return False
-        attempts += 1
+        mqttc.connect(
+            gvl.mqtt_broker_details["server_url"],
+            int(gvl.mqtt_broker_details["port"]),
+            keepalive=60,
+        )
+        mqttc.loop_start()
+        logger.info(
+            "Connected to MQTT broker %s:%s",
+            gvl.mqtt_broker_details["server_url"],
+            gvl.mqtt_broker_details["port"],
+        )
+
+    def _connect_loop(start_attempt=1):
+        attempts = start_attempt - 1
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                return False
+            attempts += 1
+            try:
+                _try_connect_once()
+                return True
+            except Exception as e:
+                logger.warning("Unable to connect to MQTT (attempt %d): %s", attempts, e)
+                if max_attempts is not None and attempts >= max_attempts:
+                    raise RuntimeError(f"MQTT unavailable after {attempts} attempts") from e
+                if stop_event is not None:
+                    if stop_event.wait(retry_delay):
+                        return False
+                else:
+                    time.sleep(retry_delay)
+
+    if background:
         try:
-            if not _tls_configured:
-                if gvl.mqtt_broker_details.get("user"):
-                    mqttc.username_pw_set(
-                        gvl.mqtt_broker_details["user"],
-                        gvl.mqtt_broker_details.get("pass", ""),
-                    )
-                mqttc.tls_set(tls_version=ssl.PROTOCOL_TLSv1_2)
-                _tls_configured = True
-
-            mqttc.connect(
-                gvl.mqtt_broker_details["server_url"],
-                int(gvl.mqtt_broker_details["port"]),
-                keepalive=60,
-            )
-            mqttc.loop_start()
-            is_mqtt_connected = True
-            logger.info(
-                "Connected to MQTT broker %s:%s",
-                gvl.mqtt_broker_details["server_url"],
-                gvl.mqtt_broker_details["port"],
-            )
+            _try_connect_once()
+            return True
         except Exception as e:
-            logger.error("Unable to connect to MQTT (attempt %d): %s", attempts, e, exc_info=True)
-            is_mqtt_connected = False
-            if max_attempts is not None and attempts >= max_attempts:
-                raise RuntimeError(f"MQTT unavailable after {attempts} attempts") from e
-            if stop_event is not None:
-                if stop_event.wait(retry_delay):
-                    return False
-            else:
-                time.sleep(retry_delay)
+            logger.warning("MQTT broker unreachable at startup (%s); retrying in background so local monitoring continues.", e)
+            if _mqtt_retry_thread is None or not _mqtt_retry_thread.is_alive():
+                _mqtt_retry_thread = threading.Thread(
+                    target=_connect_loop,
+                    kwargs={"start_attempt": 2},
+                    name="MQTTRetryThread",
+                    daemon=True,
+                )
+                _mqtt_retry_thread.start()
+            return False
 
-    return True
+    return _connect_loop(start_attempt=1)
 
 
 def subscribe(topic):

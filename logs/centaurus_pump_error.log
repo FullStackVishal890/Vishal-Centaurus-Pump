@@ -49,3 +49,32 @@ Traceback (most recent call last):
     with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 PermissionError: [Errno 13] Permission denied: 'C:\\Vishal\\config.json'
+2026-12-18 11:51:50 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:53:50 India Standard Time (in 120s).
+2026-12-18 11:52:32 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:54:32 India Standard Time (in 120s).
+2026-12-18 11:57:02 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:59:02 India Standard Time (in 120s).
+2026-12-18 11:57:02 | CRITICAL | uncaught | handle_exception:92 | Uncaught exception
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 179, in <module>
+    main_dry_run()
+    ~~~~~~~~~~~~^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 173, in main_dry_run
+    test_offline_site_behavior()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 110, in test_offline_site_behavior
+    stats = database.get_local_db_stats(tmp_db_path)
+TypeError: get_local_db_stats() takes 0 positional arguments but 1 was given
+2026-12-18 11:57:17 | ERROR    | database | _record_cloud_failure:98 | Cloud DB connection/sync failed: 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-18 11:59:17 India Standard Time (in 120s).
+2026-12-18 11:57:17 | CRITICAL | uncaught | handle_exception:92 | Uncaught exception
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 179, in <module>
+    main_dry_run()
+    ~~~~~~~~~~~~^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 173, in main_dry_run
+    test_offline_site_behavior()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 112, in test_offline_site_behavior
+    _assert(stats["fuel_pending"] == 1, f"Expected 1 pending fuel record, got {stats}")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Vishal\Centaurus\centaurusPump\dry_run.py", line 22, in _assert
+    raise AssertionError(message)
+AssertionError: Expected 1 pending fuel record, got {'db_path': 'C:\\Users\\user\\AppData\\Local\\Temp\\centaurus_offline_dryrun_mbjt_0t9\\offline_test.db', 'pumps_total': 1, 'pumps_pending': 1, 'pumps_synced': 0, 'fuel_total': 0, 'fuel_pending': 0, 'fuel_synced': 0, 'alerts_total': 1, 'alerts_pending': 1, 'alerts_synced': 0}

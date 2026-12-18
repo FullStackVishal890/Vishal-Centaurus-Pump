@@ -1,0 +1,29 @@
+{
+  "mqtt": {
+    "server_url": "",
+    "user": "",
+    "pass": "",
+    "port": 8883
+  },
+  "database": {
+    "host": "",
+    "user": "",
+    "password": "",
+    "database": "",
+    "port": 3306
+  },
+  "mongo": {
+    "uri": "mongodb://localhost:27017/",
+    "database": "octopus",
+    "collection": "octopus-server-room-monitoring-log"
+  },
+  "email": {
+    "url": "https://l94nyfvaf3.execute-api.ap-south-1.amazonaws.com/v1/device_update_status",
+    "username": "",
+    "password": ""
+  },
+  "blu_app": {
+    "url": "https://pay.bluapps.in/api/addnewsr.php",
+    "authkey": ""
+  }
+}

@@ -1092,7 +1092,7 @@ def main():
             logger.info("Shutdown requested before controller became available.")
             cleanup_resources()
             return
-        mqtt.connect(stop_event=_stop_event)
+        mqtt.connect(stop_event=_stop_event, background=True)
         data_retrieval_repeater()
         logger.info("Main loop exited cleanly; cleaning up resources.")
         cleanup_resources()
