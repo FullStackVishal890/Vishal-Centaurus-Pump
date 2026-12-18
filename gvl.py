@@ -21,7 +21,7 @@ TANK_PLC_NET_ID = os.environ.get("CENTAURUS_TANK_PLC_NET_ID", "192.168.20.69.1.1
 # Wait 120 seconds before retrying Cloud DB after a connection failure
 DB_RETRY_INTERVAL_SEC = 120
 # Sync local SQLite data to Cloud MySQL once every 5 minutes (300 seconds)
-SYNC_INTERVAL_SECONDS = max(1, int(os.environ.get("CENTAURUS_SYNC_INTERVAL_SEC", "300")))
+SYNC_INTERVAL_SECONDS = 300
 # Restart the app if Cloud DB stays unreachable for 30 minutes (1800 seconds)
 MAX_OUTAGE_BEFORE_RESTART_SECONDS = max(60, int(os.environ.get("CENTAURUS_MAX_OUTAGE_BEFORE_RESTART_SEC", "1800")))
 USE_DUMMY_DATA = os.environ.get("CENTAURUS_USE_DUMMY_DATA", "false").strip().lower() in ("1", "true", "yes")

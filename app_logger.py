@@ -8,6 +8,7 @@ from logging.handlers import RotatingFileHandler
 LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
 APP_LOG_FILE = os.path.join(LOG_DIR, "centaurus_pump.log")
 ERROR_LOG_FILE = os.path.join(LOG_DIR, "centaurus_pump_error.log")
+DB_LOG_FILE = os.path.join(LOG_DIR, "centaurus_db.log")
 
 LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(funcName)s:%(lineno)d | %(message)s"
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -163,6 +164,19 @@ def setup_logging(level=logging.INFO):
             console_handler.setFormatter(console_formatter)
             root_logger.addHandler(console_handler)
 
+            # Dedicated rotating database & cloud sync log file (plain text, 5 MB x 5 backups)
+            db_logger = logging.getLogger("database")
+            if not db_logger.handlers:
+                db_handler = RotatingFileHandler(
+                    DB_LOG_FILE,
+                    maxBytes=5 * 1024 * 1024,  # 5 MB
+                    backupCount=5,
+                    encoding="utf-8",
+                )
+                db_handler.setLevel(level)
+                db_handler.setFormatter(plain_formatter)
+                db_logger.addHandler(db_handler)
+
         _install_exception_hooks()
         _logging_initialized = True
 
@@ -198,7 +212,7 @@ def get_logger(name):
 
 def flush_logs():
     """Flush all active log handlers."""
-    for handler in logging.getLogger().handlers:
+    for handler in list(logging.getLogger().handlers) + list(logging.getLogger("database").handlers):
         try:
             handler.flush()
         except Exception:

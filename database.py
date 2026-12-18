@@ -1142,38 +1142,30 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
 
 def _cloud_sync_worker_loop():
     """Background thread: pushes pending SQLite rows to Cloud MySQL every 5 minutes (300s) without blocking PLC or MQTT."""
-    sync_interval = max(1, int(getattr(gvl, "SYNC_INTERVAL_SECONDS", 300)))
+    sync_interval = int(gvl.SYNC_INTERVAL_SECONDS)
     logger.info(
         "Cloud sync background worker started (sync_interval=%ds, retry_interval=%ds)",
         sync_interval,
         _get_retry_interval(),
     )
     _warned_unconfigured = False
-    # Schedule the first cloud sync 5 minutes after startup
-    next_sync_monotonic = time.monotonic() + sync_interval
 
-    while not _sync_stop_event.is_set():
+    while not _sync_stop_event.wait(timeout=sync_interval):
         try:
-            now_mono = time.monotonic()
-            # Run sync only when the 5-minute timer is due
-            if now_mono >= next_sync_monotonic:
-                next_sync_monotonic = now_mono + sync_interval
-                is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
-                if not is_dummy and not is_cloud_db_configured():
-                    if not _warned_unconfigured:
-                        logger.warning("Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).")
-                        _warned_unconfigured = True
-                else:
-                    _warned_unconfigured = False
-                    stats = get_local_db_stats()
-                    has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
-                    if has_pending and (_can_attempt_cloud_db() or is_dummy):
-                        transfer_and_delete_data()
+            is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
+            if not is_dummy and not is_cloud_db_configured():
+                if not _warned_unconfigured:
+                    logger.warning("Cloud DB host is not configured; cloud sync paused (records buffered locally in SQLite).")
+                    _warned_unconfigured = True
+            else:
+                _warned_unconfigured = False
+                stats = get_local_db_stats()
+                has_pending = (stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]) > 0
+                if has_pending and (_can_attempt_cloud_db() or is_dummy):
+                    transfer_and_delete_data()
         except Exception as e:
             logger.error("Unexpected error in cloud sync worker: %s", e, exc_info=True)
 
-        wait_sec = min(5.0, max(0.5, next_sync_monotonic - time.monotonic()))
-        _sync_stop_event.wait(timeout=wait_sec)
     logger.info("Cloud sync background worker stopped")
 
 
