@@ -125,6 +125,10 @@ def setup_logging(level=logging.INFO):
         root_logger = logging.getLogger()
         root_logger.setLevel(level)
 
+        # Suppress noisy INFO logs from mysql.connector
+        logging.getLogger("mysql.connector").setLevel(logging.WARNING)
+        logging.getLogger("mysql").setLevel(logging.WARNING)
+
         # Avoid duplicate handlers if called more than once
         if not root_logger.handlers:
             plain_formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)

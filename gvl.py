@@ -71,12 +71,12 @@ mqtt_broker_details = {
     "server_url": os.environ.get("CENTAURUS_MQTT_URL", _cfg_mqtt.get("server_url", "")),
     "user": os.environ.get("CENTAURUS_MQTT_USER", _cfg_mqtt.get("user", "")),
     "pass": os.environ.get("CENTAURUS_MQTT_PASS", _cfg_mqtt.get("pass", "")),
-    "port": int(os.environ.get("CENTAURUS_MQTT_PORT", _cfg_mqtt.get("port", 8883))),
+    "port": os.environ.get("CENTAURUS_MQTT_PORT", _cfg_mqtt.get("port", 8883)),
 }
-if not mqtt_broker_details.get("server_url"):
-    logger.warning("MQTT configuration ('mqtt.server_url') is missing or empty in config.json")
-else:
-    logger.info("MQTT configuration loaded successfully")
+try:
+    mqtt_broker_details["port"] = int(mqtt_broker_details["port"])
+except (TypeError, ValueError):
+    pass
 
 # ============================================================
 # DATABASE & SERVICE CREDENTIALS (env vars override config.json)
@@ -92,15 +92,78 @@ cloud_db_config = {
     "charset": "utf8mb4",
 }
 
+# Single config key for target pumps table: database.table (or CENTAURUS_CLOUD_TABLE env override)
+_raw_pumps_table = os.environ.get("CENTAURUS_CLOUD_TABLE")
+if _raw_pumps_table is None:
+    _raw_pumps_table = _cfg_db.get("table", "")
 cloud_db_tables = {
-    "pumps": os.environ.get("CENTAURUS_CLOUD_TABLE", _cfg_db.get("table", "centaurus_water_pumps")) or "centaurus_water_pumps",
+    "pumps": str(_raw_pumps_table or "").strip() or "centaurus_water_pumps",
     "fuel": os.environ.get("CENTAURUS_FUEL_TABLE", _cfg_db.get("fuel_table", "centaurusDieselpumpFuel")) or "centaurusDieselpumpFuel",
     "alerts": os.environ.get("CENTAURUS_ALERTS_TABLE", _cfg_db.get("alerts_table", "centaurus_alerts")) or "centaurus_alerts",
 }
 
-for _db_key in ("host", "user", "password", "database"):
-    if not str(cloud_db_config.get(_db_key, "")).strip():
-        logger.error("Missing required configuration key: 'database.%s' (check config.json or environment variables)", _db_key)
+ALLOW_DUMMY_ON_PROD_TABLE = str(
+    os.environ.get("CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE", _cfg_db.get("allow_dummy_on_prod_table", False))
+).strip().lower() in ("1", "true", "yes")
+
+
+def _mask_config_value(key_name, value, is_secret=False):
+    """Return a safely masked representation of a config value for startup logging."""
+    s = str(value if value is not None else "").strip()
+    if not s:
+        return "<empty>"
+    if is_secret:
+        return f"*** (len={len(s)})"
+    if "host" in key_name and "." in s:
+        parts = s.split(".")
+        if len(parts) >= 3:
+            return f"{parts[0][:6]}***.***.{parts[-2]}.{parts[-1]}"
+    if "user" in key_name and len(s) > 2:
+        return f"{s[:2]}***"
+    return s
+
+
+def log_config_safety_table():
+    """Print a masked table of required/optional config keys and emit one ERROR per missing required key.
+
+    Returns list of missing/empty required key names.
+    """
+    specs = [
+        ("database.host", True, os.environ.get("CENTAURUS_DB_HOST") is not None or "host" in _cfg_db, cloud_db_config.get("host", ""), False),
+        ("database.user", True, os.environ.get("CENTAURUS_DB_USER") is not None or "user" in _cfg_db, cloud_db_config.get("user", ""), False),
+        ("database.password", True, os.environ.get("CENTAURUS_DB_PASSWORD") is not None or "password" in _cfg_db, cloud_db_config.get("password", ""), True),
+        ("database.database", True, os.environ.get("CENTAURUS_DB_NAME") is not None or "database" in _cfg_db, cloud_db_config.get("database", ""), False),
+        ("database.table", True, os.environ.get("CENTAURUS_CLOUD_TABLE") is not None or "table" in _cfg_db, _raw_pumps_table, False),
+        ("mqtt.server_url", True, os.environ.get("CENTAURUS_MQTT_URL") is not None or "server_url" in _cfg_mqtt, mqtt_broker_details.get("server_url", ""), False),
+        ("mqtt.port", True, os.environ.get("CENTAURUS_MQTT_PORT") is not None or "port" in _cfg_mqtt, mqtt_broker_details.get("port", ""), False),
+        ("mqtt.user", False, os.environ.get("CENTAURUS_MQTT_USER") is not None or "user" in _cfg_mqtt, mqtt_broker_details.get("user", ""), False),
+        ("mqtt.pass", False, os.environ.get("CENTAURUS_MQTT_PASS") is not None or "pass" in _cfg_mqtt, mqtt_broker_details.get("pass", ""), True),
+        ("CENTAURUS_TELEGRAM_BOT_TOKEN", False, "CENTAURUS_TELEGRAM_BOT_TOKEN" in os.environ, os.environ.get("CENTAURUS_TELEGRAM_BOT_TOKEN", ""), True),
+    ]
+
+    missing_required = []
+    logger.info("================ CONFIG SAFETY CHECK ================")
+    logger.info("%-30s | %-8s | %-8s | %s", "KEY", "REQUIRED", "STATUS", "VALUE (MASKED)")
+    logger.info("-" * 76)
+    for key_name, required, key_present, val, is_secret in specs:
+        val_str = str(val if val is not None else "").strip()
+        if not key_present:
+            status = "MISSING"
+        elif not val_str:
+            status = "EMPTY"
+        else:
+            status = "PRESENT"
+
+        masked = _mask_config_value(key_name, val_str, is_secret=is_secret) if status == "PRESENT" else f"<{status.lower()}>"
+        logger.info("%-30s | %-8s | %-8s | %s", key_name, "YES" if required else "NO", status, masked)
+
+        if required and status != "PRESENT":
+            missing_required.append((key_name, status))
+
+    logger.info("=====================================================")
+    for key_name, status in missing_required:
+        logger.error("Missing or empty required configuration key: '%s' (status=%s). Check config.json or environment variables.", key_name, status)
+    return [k for k, _ in missing_required]
 
 _cfg_mongo = config.get("mongo", {})
 mongo_db_config = {
@@ -133,7 +196,7 @@ parameter_list = [
     {
         "device_type": "pumps",
         "mqtt_topic": "centauruspumps",
-        "table": "centaurus_water_pumps",
+        "table": cloud_db_tables["pumps"],
         "frequency": 3600,
         "counter": 0,
         "controllers": [

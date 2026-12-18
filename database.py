@@ -50,6 +50,9 @@ _local_db_ok = True
 _cloud_retry_attempts = 0
 _cloud_down_since_monotonic = None
 _last_sync_success_dt = None
+_last_sync_success_monotonic = None
+_last_saved_to_sqlite_dt = None
+_last_saved_to_sqlite_monotonic = None
 _last_sync_error = None
 
 # Background cloud sync worker
@@ -108,6 +111,21 @@ def _mask_host(host):
     return h[:4] + "***" + h[-4:]
 
 
+def validate_dummy_target_table(table_name=None):
+    """Return (allowed, reason). Dummy mode must target a `test_` table unless explicitly allowed."""
+    if not getattr(gvl, "USE_DUMMY_DATA", False):
+        return True, ""
+    tbl = table_name or getattr(gvl, "cloud_db_tables", {}).get("pumps", cloud_table)
+    allow_prod = getattr(gvl, "ALLOW_DUMMY_ON_PROD_TABLE", False)
+    if not str(tbl).startswith("test_") and not allow_prod:
+        return False, (
+            f"Refusing to run USE_DUMMY_DATA=True against non-test target table '{tbl}'. "
+            "Set a 'test_' prefixed table in config.json ('database.table') or set "
+            "'database.allow_dummy_on_prod_table': true / CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE=true."
+        )
+    return True, ""
+
+
 def get_masked_cloud_db_info():
     """Return masked cloud DB host, port, database name, and exact target pumps table."""
     cfg = dict(getattr(gvl, "cloud_db_config", None) or cloud_conn_params or {})
@@ -148,7 +166,7 @@ def _record_cloud_failure(err_msg):
 
 def _record_cloud_success():
     """Clear cloud DB down state and log recovery if it was previously down."""
-    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_db_connected, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_success_dt, _last_sync_error
+    global _last_cloud_attempt_monotonic, _cloud_db_down, _cloud_db_connected, _cloud_retry_attempts, _cloud_down_since_monotonic, _last_sync_success_dt, _last_sync_success_monotonic, _last_sync_error
     with _retry_state_lock:
         was_down = _cloud_db_down
         prev_attempts = _cloud_retry_attempts
@@ -158,13 +176,14 @@ def _record_cloud_success():
         _cloud_down_since_monotonic = None
         _last_cloud_attempt_monotonic = time.monotonic()
         _last_sync_success_dt = _now_tz()
+        _last_sync_success_monotonic = time.monotonic()
         _last_sync_error = None
     if was_down:
         logger.info("Cloud DB connection restored and sync succeeded after %d failed attempt(s).", prev_attempts)
 
 
 def get_db_status_summary():
-    """Return a dict summarizing local/cloud DB state, retry attempts, and last sync time."""
+    """Return a dict summarizing local/cloud DB state, retry attempts, and last sync/save times."""
     with _retry_state_lock:
         down_seconds = 0.0
         if _cloud_db_down and _cloud_down_since_monotonic is not None:
@@ -177,6 +196,9 @@ def get_db_status_summary():
             "retry_attempts": _cloud_retry_attempts,
             "down_seconds": down_seconds,
             "last_sync_str": _last_sync_success_dt.strftime("%Y-%m-%d %H:%M:%S") if _last_sync_success_dt else "never",
+            "last_sync_monotonic": _last_sync_success_monotonic,
+            "last_saved_str": _last_saved_to_sqlite_dt.strftime("%Y-%m-%d %H:%M:%S") if _last_saved_to_sqlite_dt else "never",
+            "last_saved_monotonic": _last_saved_to_sqlite_monotonic,
             "last_error": _last_sync_error,
         }
 
@@ -541,7 +563,7 @@ def get_local_db_stats():
 
 def insert_pump_batch_to_local(pump_list, diesel_pump_data=None, controller_name=None):
     """Insert batch of pump records and diesel fuel record to local SQLite database."""
-    global _local_db_ok
+    global _local_db_ok, _last_saved_to_sqlite_dt, _last_saved_to_sqlite_monotonic
     timestamp = _format_dt()
     pump_values = []
     failed_pumps = []
@@ -614,6 +636,10 @@ def insert_pump_batch_to_local(pump_list, diesel_pump_data=None, controller_name
 
             fuel_saved = 1 if fuel_tuple is not None else 0
             total_saved = len(pump_values) + fuel_saved
+            if total_saved > 0:
+                with _retry_state_lock:
+                    _last_saved_to_sqlite_dt = _now_tz()
+                    _last_saved_to_sqlite_monotonic = time.monotonic()
             logger.info(
                 "SQLite: saved %d rows (pumps=%d, fuel=%d, alerts=0) for %s",
                 total_saved,
@@ -911,6 +937,12 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
     dummy_sync_cloud = os.environ.get("CENTAURUS_DUMMY_SYNC_CLOUD", "false").strip().lower() in ("1", "true", "yes")
     use_real_cloud = (not is_dummy) or dummy_sync_cloud
 
+    if is_dummy and use_real_cloud:
+        allowed, reason = validate_dummy_target_table(target_cloud_table)
+        if not allowed:
+            logger.error(reason)
+            return False
+
     if use_real_cloud and not _can_attempt_cloud_db():
         logger.debug("Cloud DB in retry cooldown (%ds); skipping sync attempt", _get_retry_interval())
         return False
@@ -1033,8 +1065,9 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
             stats = get_local_db_stats()
             pending_after = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
             logger.info(
-                "Cloud sync: pushed %d rows, %d pending (pumps=%d, fuel=%d, alerts=%d)",
+                "Cloud sync: pushed %d rows to %s, %d pending (pumps=%d, fuel=%d, alerts=%d)",
                 total_pushed,
+                target_cloud_table,
                 pending_after,
                 stats["pumps_pending"],
                 stats["fuel_pending"],
@@ -1128,10 +1161,10 @@ def is_cloud_sync_worker_alive():
     return _sync_thread is not None and _sync_thread.is_alive()
 
 
-def insert_record(data):
+def insert_record(data, controller_name=None):
     """Single record insert (local-first then background cloud sync)."""
     logger.debug("insert_record called for %s", data.get("id", data.get("item_id", "unknown")))
-    return insert_pump_records_batch([data])
+    return insert_pump_records_batch([data], controller_name=controller_name)
 
 
 def insert_dieselpump_fuel_record(data):
@@ -1231,6 +1264,7 @@ def get_previous_em_records():
 
 def _insert_alert_to_local(timestamp, level, msg):
     """Buffer an alert in local SQLite with synced=0."""
+    global _last_saved_to_sqlite_dt, _last_saved_to_sqlite_monotonic
     target_path = _get_active_sqlite_path()
     init_local_db(target_path)
     try:
@@ -1248,6 +1282,9 @@ def _insert_alert_to_local(timestamp, level, msg):
                     )
                     alert_id = cursor.lastrowid
                 conn.commit()
+            with _retry_state_lock:
+                _last_saved_to_sqlite_dt = _now_tz()
+                _last_saved_to_sqlite_monotonic = time.monotonic()
             logger.info("SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=%s): %s", alert_id, msg_str)
             _sync_trigger_event.set()
             return alert_id

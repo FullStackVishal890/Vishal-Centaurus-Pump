@@ -59,7 +59,14 @@ MAX_CONSECUTIVE_LOOP_ERRORS = 10
 HEARTBEAT_SUMMARY_INTERVAL_SEC = 60
 DB_DOWN_ALERT_THRESHOLD_SEC = 600
 DB_DOWN_ALERT_COOLDOWN_SEC = 3600
+MQTT_DOWN_ALERT_THRESHOLD_SEC = 600
+MQTT_DOWN_ALERT_COOLDOWN_SEC = 3600
+NO_SAVE_ALERT_THRESHOLD = 3
+ALERT_COOLDOWN_SEC = 3600
 _last_db_down_alert_monotonic = None
+_last_mqtt_down_alert_monotonic = None
+_last_no_save_alert_monotonic = None
+_last_pending_growth_alert_monotonic = None
 
 
 def get_plc_connection(net_id, port):
@@ -456,8 +463,14 @@ def data_retrieval_repeater():
     global connection_lost_mailsend
     global _last_heartbeat
     global _last_db_down_alert_monotonic
+    global _last_mqtt_down_alert_monotonic
+    global _last_no_save_alert_monotonic
+    global _last_pending_growth_alert_monotonic
 
     consecutive_errors = 0
+    consecutive_no_save_cycles = 0
+    prev_pending_total = 0
+    service_start_monotonic = time.monotonic()
     last_summary_monotonic = 0.0
     last_dummy_save_monotonic = 0.0
     controller_statuses = {}
@@ -977,7 +990,7 @@ def data_retrieval_repeater():
 
 
                         if (hasPumpActualRunStatusChanged == True ):
-                                db.insert_record(item_table_data)
+                                db.insert_record(item_table_data, controller_name=controller_name_map.get(item_table_data.get("controller_net_id")))
                                 # print("run status changed==> data inserted in cloud")
                                 actualstatus = (item_table_data['actual_status'])
                                 if actualstatus:
@@ -1002,7 +1015,7 @@ def data_retrieval_repeater():
 
 
                         if (hasPumpAutoManualStatusChanged == True ):
-                                db.insert_record(item_table_data)
+                                db.insert_record(item_table_data, controller_name=controller_name_map.get(item_table_data.get("controller_net_id")))
                                 # print("run status changed==> data inserted in cloud")
                                 autoManualstatus = (item_table_data['auto'])
                                 if autoManualstatus:
@@ -1093,6 +1106,28 @@ def data_retrieval_repeater():
                             saved_any = True
                     if saved_any:
                         db._sync_trigger_event.set()
+                        consecutive_no_save_cycles = 0
+                    else:
+                        plc_reads_ok = any(st in ("OK", "DUMMY") for st in controller_statuses.values())
+                        if plc_reads_ok:
+                            consecutive_no_save_cycles += 1
+                            logger.error(
+                                "No-silent-data-loss guard: PLC reads OK but 0 rows saved to SQLite (%d/%d consecutive save cycles)",
+                                consecutive_no_save_cycles,
+                                NO_SAVE_ALERT_THRESHOLD,
+                            )
+                            if (
+                                consecutive_no_save_cycles >= NO_SAVE_ALERT_THRESHOLD
+                                and (
+                                    _last_no_save_alert_monotonic is None
+                                    or (now_mono - _last_no_save_alert_monotonic) >= ALERT_COOLDOWN_SEC
+                                )
+                            ):
+                                _last_no_save_alert_monotonic = now_mono
+                                safe_send_telegram(
+                                    f"ALERT: Centaurus PLC reads are OK, but 0 rows were saved to SQLite for "
+                                    f"{consecutive_no_save_cycles} consecutive save cycles!"
+                                )
                 except Exception as db_err:
                     logger.error("Error during DB batch save: %s", db_err, exc_info=True)
 
@@ -1114,6 +1149,7 @@ def data_retrieval_repeater():
                 last_summary_monotonic = now_mono
                 stats = db.get_local_db_stats()
                 db_status = db.get_db_status_summary()
+                db_info = db.get_masked_cloud_db_info()
                 pending_total = stats["pumps_pending"] + stats["fuel_pending"] + stats["alerts_pending"]
                 synced_total = stats["pumps_synced"] + stats["fuel_synced"] + stats["alerts_synced"]
                 local_db_str = "OK" if db_status.get("local_ok", True) else "ERROR"
@@ -1125,19 +1161,62 @@ def data_retrieval_repeater():
                     cloud_db_str = "CONNECTED"
                 else:
                     cloud_db_str = "IDLE"
+                mqtt_state_str = mqtt.get_status_with_reason()
                 logger.info(
-                    "HEARTBEAT | local_db=%s | cloud_db=%s | last_sync=%s | pending_rows=%d (pumps=%d, fuel=%d, alerts=%d) | synced_rows=%d | mqtt=%s | controllers=%s",
+                    "HEARTBEAT | target_table=%s | local_db=%s | cloud_db=%s | last_saved_to_sqlite=%s | last_sync=%s | pending_rows=%d (pumps=%d, fuel=%d, alerts=%d) | synced_rows=%d | mqtt=%s | controllers=%s",
+                    db_info["table"],
                     local_db_str,
                     cloud_db_str,
+                    db_status["last_saved_str"],
                     db_status["last_sync_str"],
                     pending_total,
                     stats["pumps_pending"],
                     stats["fuel_pending"],
                     stats["alerts_pending"],
                     synced_total,
-                    mqtt.get_status(),
+                    mqtt_state_str,
                     controller_statuses,
                 )
+
+                # Guard: pending_rows keeps growing and last_sync is older than 2x sync interval
+                sync_interval = db._get_retry_interval()
+                last_sync_mono = db_status.get("last_sync_monotonic")
+                sync_age = (now_mono - last_sync_mono) if last_sync_mono is not None else (now_mono - service_start_monotonic)
+                if pending_total > 0 and pending_total > prev_pending_total and sync_age > (2 * sync_interval):
+                    logger.error(
+                        "No-silent-data-loss guard: pending_rows growing (%d -> %d) and last_sync is %.0fs old (> 2x sync interval %ds)",
+                        prev_pending_total,
+                        pending_total,
+                        sync_age,
+                        2 * sync_interval,
+                    )
+                    if (
+                        _last_pending_growth_alert_monotonic is None
+                        or (now_mono - _last_pending_growth_alert_monotonic) >= ALERT_COOLDOWN_SEC
+                    ):
+                        _last_pending_growth_alert_monotonic = now_mono
+                        safe_send_telegram(
+                            f"ALERT: Centaurus pending_rows growing ({prev_pending_total} -> {pending_total}) and "
+                            f"last cloud sync was {int(sync_age)}s ago (> 2x {sync_interval}s)!"
+                        )
+                prev_pending_total = pending_total
+
+                # Guard: MQTT down > 10 minutes
+                mqtt_down_secs = mqtt.get_down_seconds()
+                if (
+                    mqtt_down_secs >= MQTT_DOWN_ALERT_THRESHOLD_SEC
+                    and (
+                        _last_mqtt_down_alert_monotonic is None
+                        or (now_mono - _last_mqtt_down_alert_monotonic) >= MQTT_DOWN_ALERT_COOLDOWN_SEC
+                    )
+                ):
+                    _last_mqtt_down_alert_monotonic = now_mono
+                    mqtt.mark_down_alert_sent()
+                    safe_send_telegram(
+                        f"ALERT: Centaurus MQTT broker unreachable for {int(mqtt_down_secs // 60)} min "
+                        f"({mqtt_state_str}). Local PLC & SQLite monitoring continue."
+                    )
+
                 if (
                     db_status["down"]
                     and db_status["down_seconds"] >= DB_DOWN_ALERT_THRESHOLD_SEC
@@ -1173,6 +1252,7 @@ def data_retrieval_repeater():
 
 
 def main():
+    global _last_db_down_alert_monotonic, _last_mqtt_down_alert_monotonic, _last_no_save_alert_monotonic, _last_pending_growth_alert_monotonic
     logger.info(
         "Starting Centaurus Pump Automation Service (PID=%s, USE_DUMMY_DATA=%s, DB_RETRY_INTERVAL_SEC=%s)",
         os.getpid(),
@@ -1183,7 +1263,7 @@ def main():
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, _handle_shutdown_signal)
 
-    local_ready = db.init_local_db()
+    gvl.log_config_safety_table()
     db_info = db.get_masked_cloud_db_info()
     logger.info(
         "Cloud DB target (masked): host=%s | port=%s | database=%s | table=%s",
@@ -1192,6 +1272,20 @@ def main():
         db_info["database"],
         db_info["table"],
     )
+    allowed, guard_reason = db.validate_dummy_target_table(db_info["table"])
+    if not allowed:
+        logger.critical(guard_reason)
+        flush_logs()
+        sys.exit(1)
+
+    def _on_mqtt_recovery(down_seconds, host, port):
+        safe_send_telegram(
+            f"RECOVERED: Centaurus MQTT broker ({host}:{port}) reconnected after {int(down_seconds // 60)} min outage."
+        )
+
+    mqtt.set_recovery_callback(_on_mqtt_recovery)
+
+    local_ready = db.init_local_db()
     cloud_ok = db.test_cloud_connection_at_startup()
     db.start_cloud_sync_worker()
     watchdog_thread = threading.Thread(target=_watchdog_loop, name="WatchdogThread", daemon=True)
@@ -1212,9 +1306,10 @@ def main():
             if not db.is_cloud_db_configured()
             else ("CONNECTED" if cloud_ok else "DOWN (retrying every 120s)")
         )
-        mqtt_banner = "CONNECTED" if (mqtt_ok and mqtt.is_connected()) else "DISCONNECTED (retrying)"
+        mqtt_banner = "CONNECTED" if (mqtt_ok and mqtt.is_connected()) else f"DISCONNECTED ({mqtt.get_status_with_reason()})"
 
         logger.info("================ STARTUP SUMMARY ================")
+        logger.info("Cloud Target    : %s.%s", db_info["database"], db_info["table"])
         logger.info("PLC controllers : %s", plc_banner, extra={"status_color": "green" if total_ctrls > 0 else "red"})
         logger.info("Local SQLite    : %s", "READY" if local_ready else "ERROR", extra={"status_color": "green" if local_ready else "red"})
         logger.info(
