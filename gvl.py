@@ -6,22 +6,23 @@ from app_logger import get_logger
 logger = get_logger(__name__)
 
 client_id = 15
-location_id=7
-zone_id=11
-zone_name=''
+location_id = 7
+zone_id = 11
+zone_name = ''
 
 #controller_net_id="5.103.235.210.1.1"
 controller_port = 851 # use 801 for tc2, use 851 for tc3
 plc_val_prefix = '.' # use . for tc2, use .GVL for tc3
+TANK_PLC_NET_ID = os.environ.get("CENTAURUS_TANK_PLC_NET_ID", "192.168.20.69.1.1")
 
-# mqtt_broker_details = {
-#     'server_url' : 'mqtt://fortuitous-optician.cloudmqtt.com',
-#     'user' : 'geopcxoy',
-#     'pass' : 'osn07Rx4Eu-C',
-#     'port' : 1883,
-#     'ssl_port' : 8883,
-#     'websockets_port' : 443
-# }
+# ============================================================
+# RELIABILITY, RETRY & TEST MODE SETTINGS
+# ============================================================
+DB_RETRY_INTERVAL_SEC = 120
+USE_DUMMY_DATA = os.environ.get("CENTAURUS_USE_DUMMY_DATA", "false").strip().lower() in ("1", "true", "yes")
+LOCAL_DB_RETENTION_DAYS = int(os.environ.get("CENTAURUS_LOCAL_DB_RETENTION_DAYS", "7"))
+MEMORY_BUFFER_MAX_SIZE = int(os.environ.get("CENTAURUS_MEMORY_BUFFER_MAX_SIZE", "500"))
+
 # LOAD EXTERNAL CONFIGURATION
 # ============================================================
 
@@ -32,21 +33,18 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(PROJECT_DIR)
 
 # External config.json path
-CONFIG_JSON_PATH = os.path.join(PARENT_DIR, "config.json")
+CONFIG_JSON_PATH = os.environ.get("CENTAURUS_CONFIG_PATH", os.path.join(PARENT_DIR, "config.json"))
 
-
-# Load configuration
+# Load configuration safely (fall back to environment variables if config.json is absent)
 config = {}
 try:
     with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
         config = json.load(file)
     logger.info("External configuration loaded successfully from %s", CONFIG_JSON_PATH)
 except FileNotFoundError:
-    logger.critical("Configuration file not found at %s", CONFIG_JSON_PATH)
-    raise
+    logger.warning("Configuration file not found at %s; using environment variables / defaults", CONFIG_JSON_PATH)
 except Exception as e:
-    logger.critical("Failed to load configuration from %s: %s", CONFIG_JSON_PATH, e, exc_info=True)
-    raise
+    logger.error("Failed to load configuration from %s: %s; using environment variables / defaults", CONFIG_JSON_PATH, e, exc_info=True)
 
 
 # ============================================================
@@ -55,21 +53,58 @@ except Exception as e:
 
 mqtt_broker_details = config.get("mqtt", {})
 if not mqtt_broker_details:
+    env_mqtt_url = os.environ.get("CENTAURUS_MQTT_URL")
+    if env_mqtt_url:
+        mqtt_broker_details = {
+            "server_url": env_mqtt_url,
+            "user": os.environ.get("CENTAURUS_MQTT_USER", ""),
+            "pass": os.environ.get("CENTAURUS_MQTT_PASS", ""),
+            "port": int(os.environ.get("CENTAURUS_MQTT_PORT", "8883")),
+        }
+if not mqtt_broker_details:
     logger.warning("MQTT configuration ('mqtt') is missing or empty in config.json")
 else:
     logger.info("MQTT configuration loaded successfully")
 
-data_sendable_from_gvl = {
-                "device_type" : "pumps",
-                "data" : []
-                }
+# ============================================================
+# DATABASE & SERVICE CREDENTIALS (env vars override config.json)
+# ============================================================
 
-
-email_details = {
-    'url' : 'https://l94nyfvaf3.execute-api.ap-south-1.amazonaws.com/v1/device_update_status',
-    'username' : 'quantum_email_alerts_username',
-    'password' : 'pwd_email_alerts_user'
+_cfg_db = config.get("database", {})
+cloud_db_config = {
+    "host": os.environ.get("CENTAURUS_DB_HOST", _cfg_db.get("host", "")),
+    "user": os.environ.get("CENTAURUS_DB_USER", _cfg_db.get("user", "")),
+    "password": os.environ.get("CENTAURUS_DB_PASSWORD", _cfg_db.get("password", "")),
+    "database": os.environ.get("CENTAURUS_DB_NAME", _cfg_db.get("database", "")),
 }
+if _cfg_db.get("port") or os.environ.get("CENTAURUS_DB_PORT"):
+    cloud_db_config["port"] = int(os.environ.get("CENTAURUS_DB_PORT", _cfg_db.get("port", 3306)))
+
+_cfg_mongo = config.get("mongo", {})
+mongo_db_config = {
+    "uri": os.environ.get("CENTAURUS_MONGO_URI", _cfg_mongo.get("uri", "mongodb://localhost:27017/")),
+    "database": os.environ.get("CENTAURUS_MONGO_DB", _cfg_mongo.get("database", "octopus")),
+    "collection": os.environ.get("CENTAURUS_MONGO_COLLECTION", _cfg_mongo.get("collection", "octopus-server-room-monitoring-log")),
+}
+
+data_sendable_from_gvl = {
+    "device_type": "pumps",
+    "data": []
+}
+
+_cfg_email = config.get("email", {})
+email_details = {
+    "url": os.environ.get("CENTAURUS_EMAIL_URL", _cfg_email.get("url", "https://l94nyfvaf3.execute-api.ap-south-1.amazonaws.com/v1/device_update_status")),
+    "username": os.environ.get("CENTAURUS_EMAIL_USER", _cfg_email.get("username", "")),
+    "password": os.environ.get("CENTAURUS_EMAIL_PASSWORD", _cfg_email.get("password", "")),
+}
+
+_cfg_blu = config.get("blu_app", {})
+blu_app_details = {
+    "url": os.environ.get("CENTAURUS_BLU_URL", _cfg_blu.get("url", "https://pay.bluapps.in/api/addnewsr.php")),
+    "authkey": os.environ.get("CENTAURUS_BLU_AUTHKEY", _cfg_blu.get("authkey", "")),
+}
+
 sendMqttData = True
 
 parameter_list = [

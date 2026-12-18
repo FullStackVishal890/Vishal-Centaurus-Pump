@@ -73,26 +73,34 @@ mqttc.on_subscribe = on_subscribe
 mqttc.reconnect_delay_set(min_delay=1, max_delay=30)
 
 
-def connect(max_attempts=None, retry_delay=10):
+def connect(max_attempts=None, retry_delay=10, stop_event=None):
     """Connect to the MQTT broker with retry and TLS/auth setup."""
     global _tls_configured
+
+    if not gvl.mqtt_broker_details or not gvl.mqtt_broker_details.get("server_url"):
+        logger.warning("MQTT broker details not configured; skipping MQTT connection.")
+        return False
+
     is_mqtt_connected = False
     attempts = 0
 
     while not is_mqtt_connected:
+        if stop_event is not None and stop_event.is_set():
+            return False
         attempts += 1
         try:
             if not _tls_configured:
-                mqttc.username_pw_set(
-                    gvl.mqtt_broker_details["user"],
-                    gvl.mqtt_broker_details["pass"],
-                )
+                if gvl.mqtt_broker_details.get("user"):
+                    mqttc.username_pw_set(
+                        gvl.mqtt_broker_details["user"],
+                        gvl.mqtt_broker_details.get("pass", ""),
+                    )
                 mqttc.tls_set(tls_version=ssl.PROTOCOL_TLSv1_2)
                 _tls_configured = True
 
             mqttc.connect(
                 gvl.mqtt_broker_details["server_url"],
-                gvl.mqtt_broker_details["port"],
+                int(gvl.mqtt_broker_details["port"]),
                 keepalive=60,
             )
             mqttc.loop_start()
@@ -107,7 +115,11 @@ def connect(max_attempts=None, retry_delay=10):
             is_mqtt_connected = False
             if max_attempts is not None and attempts >= max_attempts:
                 raise RuntimeError(f"MQTT unavailable after {attempts} attempts") from e
-            time.sleep(retry_delay)
+            if stop_event is not None:
+                if stop_event.wait(retry_delay):
+                    return False
+            else:
+                time.sleep(retry_delay)
 
     return True
 

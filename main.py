@@ -2,6 +2,8 @@ import os
 import sys
 import json
 import time
+import random
+import signal
 import threading
 from datetime import datetime
 import pyads
@@ -96,6 +98,10 @@ def close_all_plc_connections():
 
 def cleanup_resources():
     """Safely close PLC, database, and MQTT connections."""
+    try:
+        db.stop_cloud_sync_worker(timeout=5)
+    except Exception as e:
+        logger.warning("Error stopping cloud sync worker during cleanup: %s", e)
     close_all_plc_connections()
     try:
         db.close_connections()
@@ -106,6 +112,12 @@ def cleanup_resources():
     except Exception as e:
         logger.warning("Error disconnecting MQTT during cleanup: %s", e)
     flush_logs()
+
+
+def _handle_shutdown_signal(signum, frame):
+    """Handle SIGINT/SIGTERM for graceful shutdown."""
+    logger.info("Received shutdown signal (%s); stopping service gracefully...", signum)
+    _stop_event.set()
 
 
 def restart_program(reason="Unhandled failure", delay=5):
@@ -168,7 +180,7 @@ def check_error_persistence(item, param, x, error_code=0):
         5: "Booster pump run status TRUE but actual status FALSE"
     }
     
-    current_time = datetime.now()
+    current_time = datetime.now().astimezone()
     error_key = f"{item['id']}_{param['PLCVariableName']}"
     
     # Initialize tracking for this error if not exists
@@ -243,7 +255,7 @@ def send_error_alert(item, param, start_time, error_code=0):
         print(f"   Only error codes 1, 2, 3, 4, 5 are valid")
         return  # Exit function without sending alert
     
-    current_time = datetime.now()
+    current_time = datetime.now().astimezone()
     elapsed = (current_time - start_time).total_seconds()
     formatted_time = current_time.strftime("%a, %d %B %Y")
     formatted_hr_min = current_time.strftime("%I:%M %p")
@@ -370,6 +382,32 @@ def send_resolution_notification(item, param, start_time, current_time):
             logger.error("Failed to insert error resolution to DB: %s", e, exc_info=True)
 
 
+def _read_plc_or_dummy_value(plcObj, var_name, data_type):
+    """Read a variable from PLC or generate realistic dummy data when USE_DUMMY_DATA=True."""
+    if getattr(gvl, "USE_DUMMY_DATA", False):
+        lower_name = var_name.lower()
+        if data_type == pyads.PLCTYPE_BOOL:
+            if "trip" in lower_name or "error" in lower_name:
+                return False
+            if "auto" in lower_name:
+                return True
+            if "runstatus" in lower_name or "actualstatus" in lower_name or "dpstatus" in lower_name:
+                return random.choice([True, True, True, False])
+            return False
+        if data_type == pyads.PLCTYPE_REAL:
+            if "diesel" in lower_name or "level" in lower_name:
+                return round(random.uniform(65.0, 92.0), 2)
+            return round(random.uniform(10.0, 100.0), 2)
+        if "percentage" in lower_name:
+            return random.randint(45, 85)
+        if "capacity" in lower_name:
+            return 50000
+        if "liters" in lower_name:
+            return random.randint(22500, 42500)
+        return random.randint(0, 1)
+    return plcObj.read_by_name("GVL." + var_name, data_type)
+
+
 def read_tank_levels():
     """Safely read overhead and underground domestic tank levels."""
     levels = {
@@ -378,15 +416,22 @@ def read_tank_levels():
         "ug1": "N/A",
         "ug2": "N/A",
     }
+    if getattr(gvl, "USE_DUMMY_DATA", False):
+        return {
+            "oh1": random.randint(45, 85),
+            "oh2": random.randint(45, 85),
+            "ug1": random.randint(50, 90),
+            "ug2": random.randint(50, 90),
+        }
     try:
-        tank_conn = get_plc_connection("192.168.20.69.1.1", gvl.controller_port)
-        levels["oh1"] = tank_conn.read_by_name("GVL.overheadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
-        levels["oh2"] = tank_conn.read_by_name("GVL.overheadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
+        tank_conn = get_plc_connection(gvl.TANK_PLC_NET_ID, gvl.controller_port)
+        levels["oh1"] = tank_conn.read_by_name("GVL.overHeadDomesticTankLevelPercentage3", pyads.PLCTYPE_INT)
+        levels["oh2"] = tank_conn.read_by_name("GVL.overHeadDomesticTankLevelPercentage4", pyads.PLCTYPE_INT)
         levels["ug1"] = tank_conn.read_by_name("GVL.underGroundDomesticTankLevelPercentage1", pyads.PLCTYPE_INT)
         levels["ug2"] = tank_conn.read_by_name("GVL.underGroundDomesticTankLevelPercentage2", pyads.PLCTYPE_INT)
     except Exception as e:
-        logger.error("Failed to read tank levels from 192.168.20.69.1.1: %s", e, exc_info=True)
-        reset_plc_connection("192.168.20.69.1.1")
+        logger.error("Failed to read tank levels from %s: %s", gvl.TANK_PLC_NET_ID, e, exc_info=True)
+        reset_plc_connection(gvl.TANK_PLC_NET_ID)
     return levels
 
 
@@ -403,8 +448,12 @@ def data_retrieval_repeater():
     while not _stop_event.is_set():
         _last_heartbeat = time.monotonic()
         try:
-            dt = datetime.now()
-            current_time = datetime.now()
+            if not db.is_cloud_sync_worker_alive():
+                logger.warning("CloudSyncThread was not alive; restarting it.")
+                db.start_cloud_sync_worker()
+
+            dt = datetime.now().astimezone()
+            current_time = datetime.now().astimezone()
             formatted_time = current_time.strftime("%a, %d %B %Y")
             formatted_hr_min = current_time.strftime("%I:%M %p")
             
@@ -413,17 +462,22 @@ def data_retrieval_repeater():
             value_list = []
 
             mqtt_obj = {"device_type" : gvl.parameter_list[0]["device_type"],"items" : []}
+            is_dummy = getattr(gvl, "USE_DUMMY_DATA", False)
           
             for device_type in gvl.parameter_list:
                 complete_database_data = []
-                try:
-                    get_plc_connection('192.168.20.69.1.1', gvl.controller_port)
+                if is_dummy:
                     check_plc_connection = True
                     connection_lost_mailsend = False
-                except Exception as e:
-                    logger.error("Error in tank PLC connection (192.168.20.69.1.1): %s", e)
-                    reset_plc_connection('192.168.20.69.1.1')
-                    check_plc_connection = False
+                else:
+                    try:
+                        get_plc_connection(gvl.TANK_PLC_NET_ID, gvl.controller_port)
+                        check_plc_connection = True
+                        connection_lost_mailsend = False
+                    except Exception as e:
+                        logger.error("Error in tank PLC connection (%s): %s", gvl.TANK_PLC_NET_ID, e)
+                        reset_plc_connection(gvl.TANK_PLC_NET_ID)
+                        check_plc_connection = False
 
                 if check_plc_connection == False and connection_lost_mailsend == False:
                     try:
@@ -456,17 +510,19 @@ def data_retrieval_repeater():
 
                 for controller in gvl.parameter_list[0]["controllers"]:
                     controller_net_id = controller["controller_net_id"]
-                    try:
-                        plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
-                    except Exception as conn_err:
-                        logger.error("Failed to connect to controller %s: %s", controller_net_id, conn_err, exc_info=True)
-                        reset_plc_connection(controller_net_id)
-                        continue
+                    if is_dummy:
+                        plcObj = None
+                    else:
+                        try:
+                            plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+                        except Exception as conn_err:
+                            logger.error("Failed to connect to controller %s: %s", controller_net_id, conn_err, exc_info=True)
+                            reset_plc_connection(controller_net_id)
+                            continue
                     
 
                 
                     for item in controller['items']:
-                        item_table_data = {"pump_id" : item["id"],"pump_name" : item["name"]}
                         hasPumpTripStatusChanged = False
                         hasPumpRunStatusChanged = False
                         hasPumpActualRunStatusChanged = False
@@ -480,8 +536,7 @@ def data_retrieval_repeater():
 
                         for param in item['parameters']:
                             try:
-                                # x = param["default_value"]
-                                x = plcObj.read_by_name("GVL."+param["PLCVariableName"], param["PLCVariableDataType"])
+                                x = _read_plc_or_dummy_value(plcObj, param["PLCVariableName"], param["PLCVariableDataType"])
                                 # print("x:==>", param["PLCVariableName"],x) 
                                 # if(param["PLCVariableName"] == "aWingDomesticPump1AutoManualStatus"):
                                     # print("in auto manual ----->",x)
@@ -509,17 +564,16 @@ def data_retrieval_repeater():
                                     
                                     try:
                                         # Try to read the error code from PLC
-                                        error_code = plcObj.read_by_name("GVL." + error_code_var_name, pyads.PLCTYPE_INT)
-                                        # print(f"Error code for {param['PLCVariableName']}: {error_code}")
-                                    except:
+                                        error_code = _read_plc_or_dummy_value(plcObj, error_code_var_name, pyads.PLCTYPE_INT)
+                                    except Exception:
                                         # If error code variable doesn't exist, try to get from parameter list
                                         error_code = 0
                                         for p in item['parameters']:
                                             if "Code" in p["PLCVariableName"] and param["PLCVariableName"].replace("Error", "") in p["PLCVariableName"]:
                                                 try:
-                                                    error_code = plcObj.read_by_name("GVL." + p["PLCVariableName"], pyads.PLCTYPE_INT)
+                                                    error_code = _read_plc_or_dummy_value(plcObj, p["PLCVariableName"], pyads.PLCTYPE_INT)
                                                     break
-                                                except:
+                                                except Exception:
                                                     pass
                                     
                                     # Pass error code to check_error_persistence and get error message
@@ -833,6 +887,13 @@ def data_retrieval_repeater():
                                     if("columnName" in param):
                                         item_table_data[param["columnName"]] = x
 
+                                elif ("columnName" in param and param["columnName"] == "auto"):
+                                    if (x != param.get('lastValue') and param.get('lastValue') is not None):
+                                        gvl.sendMqttData = True
+                                        hasPumpAutoManualStatusChanged = True
+                                    param['lastValue'] = x
+                                    item_table_data[param["columnName"]] = x
+
                             
 
 
@@ -950,38 +1011,33 @@ def data_retrieval_repeater():
 
             # In your main.py, update the pump insertion logic:
 
-            if dt.minute % 10 == 0:
+            if dt.minute % 10 == 0 or (is_dummy and not dbWritten):
                 if not dbWritten:
                     try:
-                        # First transfer any local data to cloud
-                        db.transfer_and_delete_data(db.local_conn_params, db.cloud_conn_params, db.local_table, db.cloud_table)
-                        
                         # Collect all pumps and find diesel pump if present
                         all_pumps = []
                         diesel_pump_data = None
-                        
+
                         for pump in mqtt_obj['items']:
                             all_pumps.append(pump)
                             if pump["item_id"] == "dieselPump":
                                 diesel_pump_data = pump
-                        
-                        # Insert all pumps in a single batch
+
+                        # Save locally first (synced=0) and signal background cloud sync worker
                         if all_pumps:
                             db.insert_pump_records_batch(all_pumps, diesel_pump_data)
-                        
+
                         dbWritten = True
-                        
-                        # Optional: Close connections after batch insert
-                        db.close_connections()
                     except Exception as db_err:
-                        logger.error("Error during 10-minute DB batch sync: %s", db_err, exc_info=True)
+                        logger.error("Error during DB batch save: %s", db_err, exc_info=True)
             else:
                 dbWritten = False
 
             if gvl.sendMqttData == True:
                 try:
-                    logger.info("Sending MQTT data to topic '%s'", device_type['mqtt_topic'])
-                    mqtt.publish(device_type['mqtt_topic'], json.dumps(gvl.data_sendable_from_gvl))
+                    mqtt_topic = gvl.parameter_list[0].get('mqtt_topic', 'centauruspumps') if gvl.parameter_list else 'centauruspumps'
+                    logger.info("Sending MQTT data to topic '%s'", mqtt_topic)
+                    mqtt.publish(mqtt_topic, json.dumps(gvl.data_sendable_from_gvl))
                     gvl.sendMqttData = False
                 except Exception as mqtt_err:
                     logger.error("Error publishing MQTT data: %s", mqtt_err, exc_info=True)
@@ -1006,15 +1062,30 @@ def data_retrieval_repeater():
 
 
 def main():
-    logger.info("Starting Centaurus Pump Automation Service (PID=%s)", os.getpid())
+    logger.info(
+        "Starting Centaurus Pump Automation Service (PID=%s, USE_DUMMY_DATA=%s, DB_RETRY_INTERVAL_SEC=%s)",
+        os.getpid(),
+        getattr(gvl, "USE_DUMMY_DATA", False),
+        getattr(gvl, "DB_RETRY_INTERVAL_SEC", 120),
+    )
+    signal.signal(signal.SIGINT, _handle_shutdown_signal)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _handle_shutdown_signal)
+
     db.init_local_db()
+    db.start_cloud_sync_worker()
     watchdog_thread = threading.Thread(target=_watchdog_loop, name="WatchdogThread", daemon=True)
     watchdog_thread.start()
 
     try:
-        plc.check_controller_availability()
-        mqtt.connect()
+        if not plc.check_controller_availability(stop_event=_stop_event):
+            logger.info("Shutdown requested before controller became available.")
+            cleanup_resources()
+            return
+        mqtt.connect(stop_event=_stop_event)
         data_retrieval_repeater()
+        logger.info("Main loop exited cleanly; cleaning up resources.")
+        cleanup_resources()
     except KeyboardInterrupt:
         logger.info("Shutdown requested via KeyboardInterrupt")
         _stop_event.set()

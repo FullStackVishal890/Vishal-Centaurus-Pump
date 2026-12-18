@@ -29,14 +29,21 @@ def _safe_close(conn):
             pass
 
 
-def check_controller_availability(max_attempts=None, retry_delay=10):
+def check_controller_availability(max_attempts=None, retry_delay=10, stop_event=None):
     """Wait until PLC controllers are reachable and return True when available."""
     global plc_in
     global plc_out
+
+    if getattr(gvl, "USE_DUMMY_DATA", False):
+        logger.info("USE_DUMMY_DATA=True: skipping real PLC connection check.")
+        return True
+
     is_controller_available = False
     attempts = 0
 
     while not is_controller_available:
+        if stop_event is not None and stop_event.is_set():
+            return False
         attempts += 1
         primary_net_id = "unknown"
         try:
@@ -76,13 +83,21 @@ def check_controller_availability(max_attempts=None, retry_delay=10):
 
             if max_attempts is not None and attempts >= max_attempts:
                 raise RuntimeError(f"Controller unavailable after {attempts} attempts") from e
-            time.sleep(retry_delay)
+            if stop_event is not None:
+                if stop_event.wait(retry_delay):
+                    return False
+            else:
+                time.sleep(retry_delay)
             continue
 
         if not is_controller_available:
             if max_attempts is not None and attempts >= max_attempts:
                 raise RuntimeError(f"Controller returned False after {attempts} attempts")
-            time.sleep(retry_delay)
+            if stop_event is not None:
+                if stop_event.wait(retry_delay):
+                    return False
+            else:
+                time.sleep(retry_delay)
 
     return True
 

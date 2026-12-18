@@ -64,6 +64,11 @@ def get_zone_data():
 
 def _send_blu_alert(description, category_id):
     logger.info("Sending alert to Blu App (category_id=%s): %s", category_id, description)
+    blu_url = gvl.blu_app_details.get("url", "https://pay.bluapps.in/api/addnewsr.php")
+    authkey = gvl.blu_app_details.get("authkey", "")
+    if not authkey:
+        logger.warning("Blu App authkey is not configured; skipping Blu App alert.")
+        return None
     send_data = {
         "owntype": "O",
         "building": "Centaurus",
@@ -74,12 +79,12 @@ def _send_blu_alert(description, category_id):
         "email": "octopus-alerts@octopusio.io",
         "category_id": category_id,
         "description": description,
-        "authkey": "038692fa-25dd-11ee-be56-0242ac120002",
+        "authkey": authkey,
     }
 
     try:
         response = requests.post(
-            "https://pay.bluapps.in/api/addnewsr.php",
+            blu_url,
             headers={"Content-Type": "application/json"},
             data=json.dumps(send_data),
             timeout=10,
@@ -121,6 +126,9 @@ def send_param_data(param_id, param_value):
     except requests.RequestException as e:
         logger.error("Failed to send param data (%s) to AWS: %s", param_id, e, exc_info=True)
         return None
+    except Exception as e:
+        logger.error("Unexpected error sending param data (%s) to AWS: %s", param_id, e, exc_info=True)
+        return None
 
 
 def send_device_type_data(payload_json):
@@ -128,6 +136,9 @@ def send_device_type_data(payload_json):
 
 
 def sendMail(subject, body, recipients):
+    if not gvl.email_details.get("username") or not gvl.email_details.get("password"):
+        logger.warning("Email credentials not configured; skipping email (subject='%s')", subject)
+        return False
     data = {
         "quantumEmailAlert": True,
         "username": gvl.email_details["username"],

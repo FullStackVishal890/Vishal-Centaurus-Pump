@@ -11,3 +11,35 @@ Traceback (most recent call last):
     with open(CONFIG_JSON_PATH, "r", encoding="utf-8") as file:
          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Vishal\\Centaurus\\config.json'
+2026-12-18 09:56:45 | ERROR    | main | <module>:28 | Failed to import telegram_send_message: No module named 'telegram_send_message'
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\main.py", line 25, in <module>
+    import telegram_send_message
+ModuleNotFoundError: No module named 'telegram_send_message'
+2026-12-18 09:56:45 | ERROR    | database | _record_cloud_failure:93 | Cloud DB connection/sync failed: Simulated DB down. Next retry at 2026-12-18 09:58:45 India Standard Time (in 120s).
+2026-12-18 09:56:57 | ERROR    | main | <module>:28 | Failed to import telegram_send_message: No module named 'telegram_send_message'
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\main.py", line 25, in <module>
+    import telegram_send_message
+ModuleNotFoundError: No module named 'telegram_send_message'
+2026-12-18 10:00:57 | ERROR    | main | <module>:28 | Failed to import telegram_send_message: No module named 'telegram_send_message'
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\main.py", line 25, in <module>
+    import telegram_send_message
+ModuleNotFoundError: No module named 'telegram_send_message'
+2026-12-18 10:03:40 | ERROR    | main | <module>:28 | Failed to import telegram_send_message: No module named 'telegram_send_message'
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\main.py", line 25, in <module>
+    import telegram_send_message
+ModuleNotFoundError: No module named 'telegram_send_message'
+2026-12-18 10:03:40 | ERROR    | plc | check_controller_availability:77 | Unable to connect to controller (attempt 1): Failed to open port on AMS router.
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\plc.py", line 68, in check_controller_availability
+    plc_in.open()
+    ~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\connection.py", line 196, in open
+    self._port = adsPortOpenEx()
+                 ~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\pyads_ex.py", line 436, in adsPortOpenEx
+    raise RuntimeError("Failed to open port on AMS router.")
+RuntimeError: Failed to open port on AMS router.
