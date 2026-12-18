@@ -12,6 +12,8 @@ DB_LOG_FILE = os.path.join(LOG_DIR, "centaurus_db.log")
 
 LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(funcName)s:%(lineno)d | %(message)s"
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+CONSOLE_FORMAT = "[%(asctime)s] %(levelname)-7s | %(message)s"
+CONSOLE_DATE_FORMAT = "%H:%M:%S"
 
 ANSI_GREEN = "\033[32m"
 ANSI_YELLOW = "\033[33m"
@@ -134,7 +136,7 @@ def setup_logging(level=logging.INFO):
         if not root_logger.handlers:
             plain_formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
             _enable_windows_vt_mode()
-            console_formatter = ColorConsoleFormatter(LOG_FORMAT, datefmt=DATE_FORMAT)
+            console_formatter = ColorConsoleFormatter(CONSOLE_FORMAT, datefmt=CONSOLE_DATE_FORMAT)
 
             # Main rotating log file (plain text, 5 MB x 5 backups)
             app_handler = RotatingFileHandler(
