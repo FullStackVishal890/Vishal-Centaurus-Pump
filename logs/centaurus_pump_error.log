@@ -218,3 +218,5 @@ Traceback (most recent call last):
   File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\pyads\pyads_ex.py", line 436, in adsPortOpenEx
     raise RuntimeError("Failed to open port on AMS router.")
 RuntimeError: Failed to open port on AMS router.
+2026-12-21 11:40:10 | ERROR    | database | _record_cloud_failure:167 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-21 11:42:10 India Standard Time (in 120s).
+2026-12-21 11:40:10 | ERROR    | mqtt_service | preflight_check:147 | MQTT host 'k0779d26.ala.asia-southeast1.emqxsl.com' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN

@@ -111,18 +111,27 @@ def _mask_host(host):
     return h[:4] + "***" + h[-4:]
 
 
-def validate_dummy_target_table(table_name=None):
-    """Return (allowed, reason). Dummy mode must target a `test_` table unless explicitly allowed."""
+def validate_dummy_target_table(table_name=None, alerts_table_name=None):
+    """Return (allowed, reason). Dummy mode must target `test_` tables unless explicitly allowed."""
     if not getattr(gvl, "USE_DUMMY_DATA", False):
         return True, ""
-    tbl = table_name or getattr(gvl, "cloud_db_tables", {}).get("pumps", cloud_table)
+    tables_cfg = getattr(gvl, "cloud_db_tables", {}) or {}
+    tbl = table_name or tables_cfg.get("pumps", cloud_table)
+    alerts_tbl = alerts_table_name or tables_cfg.get("alerts", "centaurus_alerts")
     allow_prod = getattr(gvl, "ALLOW_DUMMY_ON_PROD_TABLE", False)
-    if not str(tbl).startswith("test_") and not allow_prod:
-        return False, (
-            f"Refusing to run USE_DUMMY_DATA=True against non-test target table '{tbl}'. "
-            "Set a 'test_' prefixed table in config.json ('database.table') or set "
-            "'database.allow_dummy_on_prod_table': true / CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE=true."
-        )
+    if not allow_prod:
+        if not str(tbl).startswith("test_"):
+            return False, (
+                f"Refusing to run USE_DUMMY_DATA=True against non-test target table '{tbl}'. "
+                "Set a 'test_' prefixed table in config.json ('database.table') or set "
+                "'database.allow_dummy_on_prod_table': true / CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE=true."
+            )
+        if not str(alerts_tbl).startswith("test_"):
+            return False, (
+                f"Refusing to run USE_DUMMY_DATA=True against non-test alerts table '{alerts_tbl}'. "
+                "Set a 'test_' prefixed table in config.json ('database.alerts_table') or set "
+                "'database.allow_dummy_on_prod_table': true / CENTAURUS_ALLOW_DUMMY_ON_PROD_TABLE=true."
+            )
     return True, ""
 
 
@@ -953,7 +962,7 @@ def transfer_and_delete_data(local_conn_params=None, cloud_conn_params_arg=None,
     use_real_cloud = (not is_dummy) or dummy_sync_cloud
 
     if is_dummy and use_real_cloud:
-        allowed, reason = validate_dummy_target_table(target_cloud_table)
+        allowed, reason = validate_dummy_target_table(target_cloud_table, target_alerts_table)
         if not allowed:
             logger.error(reason)
             return False

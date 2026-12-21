@@ -6933,3 +6933,1313 @@ Overhead domestic tank water level 1:- 72
 2026-12-18 17:16:52 | INFO     | database | transfer_and_delete_data:1058 | Synced 3 pump rows to `test_centaurus_water_pumps` (marked synced=1)
 2026-12-18 17:16:52 | INFO     | database | transfer_and_delete_data:1099 | Synced 3 alert rows to `centaurus_alerts` (marked synced=1)
 2026-12-18 17:16:52 | INFO     | database | transfer_and_delete_data:1113 | Cloud sync: pushed 6 rows to centaurus_db.test_centaurus_water_pumps, 0 pending (pumps=0, fuel=0, alerts=0)
+2026-12-21 11:40:01 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-21 11:40:01 | INFO     | database | <module>:13 | database module loaded
+2026-12-21 11:40:02 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.69.1.1
+2026-12-21 11:40:02 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.71.1.1
+2026-12-21 11:40:02 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.68.1.1
+2026-12-21 11:40:02 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.82.1.1
+2026-12-21 11:40:02 | INFO     | plc | <module>:14 | Primary controller net_id: 192.168.20.69.1.1, port: 851
+2026-12-21 11:40:02 | INFO     | main | <module>:31 | Attempting to import telegram_send_message
+2026-12-21 11:40:02 | INFO     | main | <module>:33 | Telegram module imported and connected
+2026-12-21 11:40:04 | WARNING  | mqtt_service | preflight_check:207 | MQTT preflight FAILED | host=127.0.0.1 | port=18883 | resolved_ips=['127.0.0.1'] | getaddrinfo=OK | tcp_reachable=False ([WinError 10061] No connection could be made because the target machine actively refused it) | cause=firewall or broker port unreachable
+2026-12-21 11:40:06 | WARNING  | mqtt_service | connect:476 | MQTT broker unreachable at startup ([WinError 10061] No connection could be made because the target machine actively refused it); retrying in background (5s->10s->30s->60s).
+2026-12-21 11:40:06 | WARNING  | mqtt_service | publish:515 | MQTT disconnected; skipping publish to 'centauruspumps' (warning rate-limited to 1/min).
+2026-12-21 11:40:06 | INFO     | mqtt_service | disconnect:536 | MQTT client disconnected
+2026-12-21 11:40:08 | WARNING  | mqtt_service | _connect_loop:453 | Unable to connect to MQTT (attempt 2, retrying in 2s): [WinError 10061] No connection could be made because the target machine actively refused it
+2026-12-21 11:40:08 | WARNING  | database | get_previous_em_records:1323 | Cloud DB unavailable while retrieving EM records (returning [0, 0, 0]): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it)
+2026-12-21 11:40:08 | INFO     | database | init_local_db:352 | Local SQLite database initialized at C:\Users\user\AppData\Local\Temp\centaurus_offline_dryrun_a6_ptwn6\offline_test.db
+2026-12-21 11:40:08 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=, pump_id=, pump_name=Dry Run Pump 1, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:08, synced=0
+2026-12-21 11:40:08 | INFO     | database | insert_pump_batch_to_local:650 | Saved local diesel fuel record: pump_id=dieselPump, fuelLevel=77.5, dt=2026-12-21 11:40:08, synced=0
+2026-12-21 11:40:08 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 2 rows (pumps=1, fuel=1, alerts=0) for all
+2026-12-21 11:40:08 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (offline_test.db): pumps[stored=1, pending=1, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:08 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=1): Dry Run Offline Alert
+2026-12-21 11:40:08 | INFO     | database | transfer_and_delete_data:983 | Cloud sync started: 3 pending rows (pumps=1, fuel=1, alerts=1) -> offline_test.test_centaurus_water_pumps
+2026-12-21 11:40:10 | ERROR    | database | _record_cloud_failure:167 | Cloud DB connection/sync failed (attempt #1): 2003: Can't connect to MySQL server on '127.0.0.1:13306' (Errno 10061: No connection could be made because the target machine actively refused it). Next retry at 2026-12-21 11:42:10 India Standard Time (in 120s).
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Dry run offline telegram check
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Dry run offline telegram check
+2026-12-21 11:40:10 | INFO     | web_service | _send_blu_alert:66 | Sending alert to Blu App (category_id=291): Dry run offline Blu check
+2026-12-21 11:40:10 | WARNING  | web_service | _send_blu_alert:70 | Blu App authkey is not configured; skipping Blu App alert.
+2026-12-21 11:40:10 | INFO     | main | main:1264 | Starting Centaurus Pump Automation Service (PID=28400, USE_DUMMY_DATA=True, DB_RETRY_INTERVAL_SEC=120)
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:150 | ================ CONFIG SAFETY CHECK ================
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:151 | KEY                            | REQUIRED | STATUS   | VALUE (MASKED)
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:152 | ----------------------------------------------------------------------------
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | database.host                  | YES      | PRESENT  | claypo***.***.amazonaws.com
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | database.user                  | YES      | PRESENT  | cl***
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | database.password              | YES      | PRESENT  | *** (len=13)
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | database.database              | YES      | PRESENT  | centaurus_db
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | database.table                 | YES      | PRESENT  | test_centaurus_water_pumps
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | mqtt.server_url                | YES      | PRESENT  | k0779d26.ala.asia-southeast1.emqxsl.com
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | mqtt.port                      | YES      | PRESENT  | 8883
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | mqtt.user                      | NO       | PRESENT  | ce***
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | mqtt.pass                      | NO       | PRESENT  | *** (len=19)
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:163 | CENTAURUS_TELEGRAM_BOT_TOKEN   | NO       | MISSING  | <missing>
+2026-12-21 11:40:10 | INFO     | gvl | log_config_safety_table:168 | =====================================================
+2026-12-21 11:40:10 | INFO     | main | main:1276 | Cloud DB target (masked): host=claypo***.***.amazonaws.com | port=3306 | database=centaurus_db | table=test_centaurus_water_pumps | alerts_table=test_centaurus_alerts
+2026-12-21 11:40:10 | INFO     | database | init_local_db:352 | Local SQLite database initialized at C:\Vishal\Centaurus\centaurusPump\local_centaurus_dummy.db
+2026-12-21 11:40:10 | INFO     | main | _watchdog_loop:160 | Watchdog thread started (timeout=120s)
+2026-12-21 11:40:10 | INFO     | plc | check_controller_availability:38 | USE_DUMMY_DATA=True: skipping real PLC connection check.
+2026-12-21 11:40:10 | INFO     | database | _cloud_sync_worker_loop:1169 | Cloud sync background worker started (sync_interval=120s, retry_interval=120s)
+2026-12-21 11:40:10 | ERROR    | mqtt_service | preflight_check:147 | MQTT host 'k0779d26.ala.asia-southeast1.emqxsl.com' cannot be resolved from this machine; check config key mqtt.server_url, DNS or VPN
+2026-12-21 11:40:10 | WARNING  | mqtt_service | preflight_check:151 | MQTT preflight FAILED | host=k0779d26.ala.asia-southeast1.emqxsl.com | port=8883 | getaddrinfo=FAILED ([Errno 11001] getaddrinfo failed) | tcp_reachable=False | cause=DNS
+2026-12-21 11:40:10 | WARNING  | mqtt_service | connect:476 | MQTT broker unreachable at startup ([Errno 11001] getaddrinfo failed); retrying in background (5s->10s->30s->60s).
+2026-12-21 11:40:10 | INFO     | main | main:1320 | ================ STARTUP SUMMARY ================
+2026-12-21 11:40:10 | INFO     | main | main:1321 | Cloud Target    : centaurus_db.test_centaurus_water_pumps
+2026-12-21 11:40:10 | INFO     | main | main:1322 | PLC controllers : DUMMY MODE (4/4 simulated)
+2026-12-21 11:40:10 | INFO     | main | main:1323 | Local SQLite    : READY
+2026-12-21 11:40:10 | INFO     | main | main:1324 | Cloud MySQL     : DOWN (retrying every 120s)
+2026-12-21 11:40:10 | INFO     | main | main:1329 | MQTT            : DISCONNECTED (disconnected (DNS: [Errno 11001] getaddrinfo failed))
+2026-12-21 11:40:10 | INFO     | main | main:1334 | =================================================
+2026-12-21 11:40:10 | INFO     | main | data_retrieval_repeater:1048 | PLC read cycle [DOMESTIC-PLC-PANEL | 192.168.20.69.1.1]: status=DUMMY, items_read=10/10
+2026-12-21 11:40:10 | INFO     | main | data_retrieval_repeater:1048 | PLC read cycle [FLUSHING-CX | 192.168.20.71.1.1]: status=DUMMY, items_read=8/8
+2026-12-21 11:40:10 | INFO     | main | data_retrieval_repeater:1048 | PLC read cycle [FIRE-FIGHTING-PLC-PANEL | 192.168.20.68.1.1]: status=DUMMY, items_read=7/7
+2026-12-21 11:40:10 | INFO     | main | data_retrieval_repeater:1048 | PLC read cycle [WTP-PLANT-CX | 192.168.20.82.1.1]: status=DUMMY, items_read=2/2
+2026-12-21 11:40:10 | WARNING  | mqtt_service | _connect_loop:453 | Unable to connect to MQTT (attempt 2, retrying in 10s): [Errno 11001] getaddrinfo failed
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump1, pump_name=Domestic Pump 1 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 4 rows (pumps=4, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=4, pending=4, synced=0], fuel[stored=0, pending=0, synced=0]
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=0, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 4 rows (pumps=4, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=8, pending=8, synced=0], fuel[stored=0, pending=0, synced=0]
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:650 | Saved local diesel fuel record: pump_id=dieselPump, fuelLevel=66.31, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 8 rows (pumps=7, fuel=1, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=15, pending=15, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.82.1.1, pump_id=FilterFeedPump1, pump_name=Filter Feed Pump 1, run=1, trip=0, dp=0, actual=0, auto=0, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.82.1.1, pump_id=FilterFeedPump2, pump_name=Filter Feed Pump 2, run=1, trip=0, dp=0, actual=0, auto=0, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 2 rows (pumps=2, fuel=0, alerts=0) for WTP-PLANT-CX
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=17, pending=17, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | main | data_retrieval_repeater:1156 | HEARTBEAT | target_table=test_centaurus_water_pumps | local_db=OK | cloud_db=DOWN(attempts=1, down=0s) | last_saved_to_sqlite=2026-12-21 11:40:10 | last_sync=never | pending_rows=18 (pumps=17, fuel=1, alerts=0) | synced_rows=0 | mqtt=disconnected (DNS: [Errno 11001] getaddrinfo failed) | controllers={'192.168.20.69.1.1': 'DUMMY', '192.168.20.71.1.1': 'DUMMY', '192.168.20.68.1.1': 'DUMMY', '192.168.20.82.1.1': 'DUMMY'}
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 65
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=18, pending=18, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=1): Domestic Pump 2 (A wing) has started
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=19, pending=19, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=2): Booster Pump 1 switched OFF
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched ON')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=20, pending=20, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=3): Booster Pump 2 has started
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Hydrant Jockey Pump switched OFF')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=21, pending=21, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=4): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Hydrant Main Pump switched OFF')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=22, pending=22, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=5): Hydrant Main Pump switched OFF
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched ON')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched ON
+
+<i>* This is an automated AI message by Octopus @ Mon,
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=23, pending=23, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=6): Diesel Pump has started
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Sprinkler Main Pump switched OFF')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=24, pending=24, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=7): Sprinkler Main Pump switched OFF
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=25, pending=25, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=8): Booster Pump 1 has started
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopus 
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=26, pending=26, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=9): Hydrant Main Pump has started
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=27, pending=27, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=10): Flushing Pump 1 (B wing) switched OFF
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=28, pending=28, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=11): Sprinkler Main Pump has started
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=29, pending=29, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=12): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=30, pending=30, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=13): Flushing Pump 2 (B wing) switched OFF
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=31, pending=31, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=14): Hydrant Jockey Pump has started
+2026-12-21 11:40:10 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched OFF')
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus @ Mon
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=32, pending=32, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=15): Diesel Pump switched OFF
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 59
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=33, pending=33, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=16): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=34, pending=34, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=17): Domestic Pump 2 (B wing) switched OFF
+2026-12-21 11:40:10 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 82
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:10, synced=0
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:10 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=35, pending=35, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:10 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=18): Flushing Pump 2 (B wing) has started
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched OFF')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=36, pending=36, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=19): Booster Pump 2 switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=37, pending=37, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=20): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched ON')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched ON
+
+<i>* This is an automated AI message by Octopus @ Mon,
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=38, pending=38, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=21): Diesel Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 85
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=39, pending=39, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=22): Domestic Pump 2 (B wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=40, pending=40, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=23): Flushing Pump 2 (A wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Sprinkler Jockey Pump switched OFF')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Oct
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=41, pending=41, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=24): Sprinkler Jockey Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=42, pending=42, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=25): Sprinkler Main Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=43, pending=43, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=26): Booster Pump 1 switched OFF
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched ON')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=0, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=44, pending=44, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=27): Booster Pump 2 has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=45, pending=45, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=28): Hydrant Jockey Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 4
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=46, pending=46, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=29): Domestic Pump 2 (B wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=47, pending=47, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=30): Flushing Pump 1 (A wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 50
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=48, pending=48, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=31): Flushing Pump 2 (A wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 66
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=49, pending=49, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=32): Flushing Pump 1 (B wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octo
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=50, pending=50, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=33): Sprinkler Jockey Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=51, pending=51, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=34): Sprinkler Main Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=52, pending=52, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=35): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Oct
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=53, pending=53, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=36): Sprinkler Jockey Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=54, pending=54, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=37): Booster Pump 1 has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=55, pending=55, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=38): Hydrant Jockey Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=56, pending=56, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=39): Domestic Pump 2 (A wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=57, pending=57, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=40): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 55
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=58, pending=58, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=41): Domestic Pump 2 (B wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=59, pending=59, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=42): Flushing Pump 2 (B wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octo
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=60, pending=60, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=43): Sprinkler Jockey Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=61, pending=61, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=44): Sprinkler Main Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=62, pending=62, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=45): Booster Pump 1 switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=63, pending=63, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=46): Hydrant Main Pump switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump1, pump_name=Domestic Pump 1 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=64, pending=64, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=47): Domestic Pump 1 (A wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 45
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=65, pending=65, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=48): Domestic Pump 2 (A wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 75
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=66, pending=66, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=49): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=67, pending=67, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=50): Domestic Pump 2 (B wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 71
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=68, pending=68, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=51): Flushing Pump 1 (A wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 50
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=69, pending=69, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=52): Flushing Pump 2 (B wing) has started
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=70, pending=70, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=53): Booster Pump 1 has started
+2026-12-21 11:40:11 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched OFF')
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=71, pending=71, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=54): Booster Pump 2 switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopus 
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=72, pending=72, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=55): Hydrant Main Pump has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 80
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump1, pump_name=Domestic Pump 1 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=73, pending=73, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=56): Domestic Pump 1 (A wing) has started
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:11 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=74, pending=74, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:11 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=57): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:11 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 4
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:11, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=75, pending=75, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=58): Flushing Pump 1 (A wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=76, pending=76, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=59): Flushing Pump 2 (A wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=77, pending=77, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=60): Sprinkler Main Pump has started
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=78, pending=78, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=61): Booster Pump 1 switched OFF
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched ON')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=79, pending=79, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=62): Booster Pump 2 has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=80, pending=80, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=63): Hydrant Main Pump switched OFF
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched OFF')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus @ Mon
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=81, pending=81, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=64): Diesel Pump switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=82, pending=82, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=65): Domestic Pump 2 (A wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 50
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=83, pending=83, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=66): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 59
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=84, pending=84, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=67): Domestic Pump 2 (B wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 69
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=85, pending=85, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=68): Flushing Pump 1 (A wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 57
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=86, pending=86, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=69): Flushing Pump 2 (A wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=87, pending=87, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=70): Flushing Pump 2 (B wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=88, pending=88, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=71): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 53
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=89, pending=89, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=72): Domestic Pump 2 (A wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=90, pending=90, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=73): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=91, pending=91, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=74): Booster Pump 1 has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=92, pending=92, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=75): Hydrant Jockey Pump has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopus 
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=93, pending=93, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=76): Hydrant Main Pump has started
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched ON')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched ON
+
+<i>* This is an automated AI message by Octopus @ Mon,
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=94, pending=94, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=77): Diesel Pump has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=95, pending=95, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=78): Flushing Pump 1 (A wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=96, pending=96, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=79): Flushing Pump 2 (A wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 52
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=97, pending=97, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=80): Flushing Pump 2 (B wing) has started
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=98, pending=98, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=81): Booster Pump 1 switched OFF
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched OFF')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus @ Mon
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=99, pending=99, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=82): Diesel Pump switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=100, pending=100, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=83): Domestic Pump 2 (A wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 72
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=101, pending=101, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=84): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=102, pending=102, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=85): Domestic Pump 2 (B wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 60
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=103, pending=103, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=86): Flushing Pump 1 (A wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 80
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=104, pending=104, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=87): Flushing Pump 2 (A wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=105, pending=105, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=88): Flushing Pump 1 (B wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Oct
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=106, pending=106, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=89): Sprinkler Jockey Pump switched OFF
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=107, pending=107, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=90): Booster Pump 1 has started
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched OFF')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=108, pending=108, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=91): Booster Pump 2 switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=109, pending=109, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=92): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:12 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched ON')
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched ON
+
+<i>* This is an automated AI message by Octopus @ Mon,
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=110, pending=110, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=93): Diesel Pump has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=111, pending=111, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=94): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 50
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump2, pump_name=Domestic Pump 2 (B wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:12 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=112, pending=112, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:12 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=95): Domestic Pump 2 (B wing) has started
+2026-12-21 11:40:12 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 59
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:12, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=113, pending=113, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=96): Flushing Pump 1 (B wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=114, pending=114, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=97): Flushing Pump 2 (B wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octo
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=115, pending=115, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=98): Sprinkler Jockey Pump has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=116, pending=116, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=99): Booster Pump 1 switched OFF
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched ON')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=117, pending=117, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=100): Booster Pump 2 has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=118, pending=118, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=101): Hydrant Main Pump switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:13 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 61
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=119, pending=119, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=102): Domestic Pump 2 (A wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=120, pending=120, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=103): Flushing Pump 1 (B wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 47
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=0, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=121, pending=121, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=104): Flushing Pump 2 (B wing) has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=122, pending=122, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=105): Booster Pump 1 has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=123, pending=123, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=106): Hydrant Jockey Pump has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopus 
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=124, pending=124, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=107): Hydrant Main Pump has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=125, pending=125, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=108): Domestic Pump 2 (A wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 63
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=126, pending=126, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=109): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=127, pending=127, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=110): Flushing Pump 2 (A wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 79
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=128, pending=128, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=111): Flushing Pump 1 (B wing) has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=129, pending=129, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=112): Booster Pump 1 switched OFF
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched OFF')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=130, pending=130, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=113): Booster Pump 2 switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=131, pending=131, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=114): Hydrant Main Pump switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 81
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | <module>:13 | database module loaded
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=132, pending=132, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=115): Domestic Pump 2 (A wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=133, pending=133, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=116): Flushing Pump 1 (A wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=134, pending=134, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=117): Flushing Pump 2 (B wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=135, pending=135, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=118): Sprinkler Main Pump switched OFF
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=136, pending=136, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=119): Booster Pump 1 has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched ON')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=137, pending=137, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=120): Booster Pump 2 has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopus 
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=138, pending=138, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=121): Hydrant Main Pump has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=139, pending=139, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=122): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 80
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=140, pending=140, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=123): Flushing Pump 1 (A wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 85
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=141, pending=141, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=124): Flushing Pump 2 (A wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Oct
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=142, pending=142, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=125): Sprinkler Jockey Pump switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=143, pending=143, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=126): Sprinkler Main Pump has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched OFF')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=144, pending=144, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=127): Booster Pump 2 switched OFF
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched OFF')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus @ Mon
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=145, pending=145, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=128): Diesel Pump switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 80
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=146, pending=146, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=129): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 5
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=147, pending=147, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=130): Flushing Pump 2 (A wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octo
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerJockeyPump, pump_name=Sprinkler Jockey Pump, run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=148, pending=148, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=131): Sprinkler Jockey Pump has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched ON')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=149, pending=149, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=132): Booster Pump 2 has started
+2026-12-21 11:40:13 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Diesel Pump switched ON')
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Diesel Pump  switched ON
+
+<i>* This is an automated AI message by Octopus @ Mon,
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=dieselPump, pump_name=Diesel Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=150, pending=150, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=133): Diesel Pump has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=151, pending=151, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=134): Domestic Pump 2 (A wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=0, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=152, pending=152, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=135): Domestic Pump 1 (B wing) switched OFF
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 58
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=153, pending=153, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:13 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=136): Flushing Pump 2 (A wing) has started
+2026-12-21 11:40:13 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 7
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:13, synced=0
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:13 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=154, pending=154, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=137): Flushing Pump 1 (B wing) switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 71
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=155, pending=155, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=138): Flushing Pump 2 (B wing) has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=156, pending=156, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=139): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 85
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=BwingdomesticPump1, pump_name=Domestic Pump 1 (B wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=157, pending=157, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=140): Domestic Pump 1 (B wing) has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=158, pending=158, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=141): Flushing Pump 2 (A wing) switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (B wing)  switched ON
+
+Overhead domestic tank water level 1:- 60
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump1, pump_name=Flushing Pump 1 (B wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=159, pending=159, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=142): Flushing Pump 1 (B wing) has started
+2026-12-21 11:40:14 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched OFF')
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=160, pending=160, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=143): Booster Pump 1 switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=161, pending=161, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=144): Hydrant Jockey Pump has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=162, pending=162, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=145): Hydrant Main Pump switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 64
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump2, pump_name=Domestic Pump 2 (A wing), run=0, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=163, pending=163, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=146): Domestic Pump 2 (A wing) has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=164, pending=164, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=147): Flushing Pump 1 (A wing) switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 52
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump2, pump_name=Flushing Pump 2 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=165, pending=165, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=148): Flushing Pump 2 (A wing) has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 2 (B wing)  switched OFF
+
+Overhead domestic tank water level 1:- 6
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=BwingflushingPump2, pump_name=Flushing Pump 2 (B wing), run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=166, pending=166, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=149): Flushing Pump 2 (B wing) switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=167, pending=167, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=150): Sprinkler Main Pump switched OFF
+2026-12-21 11:40:14 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 1 switched ON')
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus @ M
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump1, pump_name=Booster Pump 1, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=168, pending=168, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=151): Booster Pump 1 has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched OFF
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Domestic Pump 1 (A wing)  switched OFF
+
+Overhead domestic tank water level 1:- 8
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.69.1.1, pump_id=AwingdomesticPump1, pump_name=Domestic Pump 1 (A wing), run=1, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for DOMESTIC-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=169, pending=169, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=152): Domestic Pump 1 (A wing) switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Flushing Pump 1 (A wing)  switched ON
+
+Overhead domestic tank water level 1:- 67
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.71.1.1, pump_id=AwingflushingPump1, pump_name=Flushing Pump 1 (A wing), run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FLUSHING-CX
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=170, pending=170, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=153): Flushing Pump 1 (A wing) has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Sprinkler Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopu
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=sprinklerMainPump, pump_name=Sprinkler Main Pump, run=1, trip=0, dp=0, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=171, pending=171, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=154): Sprinkler Main Pump has started
+2026-12-21 11:40:14 | WARNING  | web_service | sendMail:140 | Email credentials not configured; skipping email (subject='Centaurus Fire Pump Alert - Booster Pump 2 switched OFF')
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Booster Pump 2  switched OFF
+
+<i>* This is an automated AI message by Octopus @ 
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=boosterPump2, pump_name=Booster Pump 2, run=1, trip=0, dp=0, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=172, pending=172, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=155): Booster Pump 2 switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Jockey Pump  switched OFF
+
+<i>* This is an automated AI message by Octop
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantJockeyPump, pump_name=Hydrant Jockey Pump, run=0, trip=0, dp=1, actual=0, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=173, pending=173, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=156): Hydrant Jockey Pump switched OFF
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Hydrant Main Pump  switched ON
+
+<i>* This is an automated AI message by Octopus 
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:639 | Saved local record: ctrl=192.168.20.68.1.1, pump_id=hydrantMainPump, pump_name=Hydrant Main Pump, run=1, trip=0, dp=1, actual=1, auto=1, dt=2026-12-21 11:40:14, synced=0
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:667 | SQLite: saved 1 rows (pumps=1, fuel=0, alerts=0) for FIRE-FIGHTING-PLC-PANEL
+2026-12-21 11:40:14 | INFO     | database | insert_pump_batch_to_local:675 | Local DB counts (local_centaurus_dummy.db): pumps[stored=174, pending=174, synced=0], fuel[stored=1, pending=1, synced=0]
+2026-12-21 11:40:14 | INFO     | database | _insert_alert_to_local:1365 | SQLite: saved 1 rows (pumps=0, fuel=0, alerts=1) for alerts (id=157): Hydrant Main Pump has started
+2026-12-21 11:40:14 | WARNING  | telegram_send_message | send_to_telegram:15 | Telegram bot token not configured (CENTAURUS_TELEGRAM_BOT_TOKEN); skipping alert: Filter Feed Pump 1  switched ON
+
+<i>* This is an automated AI message by Octopus
+2026-12-21 11:40:14 | INFO     | main | main:1337 | Main loop exited cleanly; cleaning up resources.
+2026-12-21 11:40:14 | INFO     | database | _cloud_sync_worker_loop:1205 | Cloud sync background worker stopped
+2026-12-21 11:40:14 | INFO     | database | stop_cloud_sync_worker:1230 | Flushing 332 pending local rows before shutdown...
+2026-12-21 11:40:14 | INFO     | database | transfer_and_delete_data:983 | Cloud sync started: 332 pending rows (pumps=174, fuel=1, alerts=157) -> centaurus_db.test_centaurus_water_pumps
+2026-12-21 11:40:14 | INFO     | database | transfer_and_delete_data:1067 | [DUMMY SYNC] Marked 174 pump rows to `test_centaurus_water_pumps` (marked synced=1)
+2026-12-21 11:40:14 | INFO     | database | transfer_and_delete_data:1089 | [DUMMY SYNC] Marked 1 diesel fuel rows to `centaurusDieselpumpFuel` (marked synced=1)
+2026-12-21 11:40:14 | INFO     | database | transfer_and_delete_data:1108 | [DUMMY SYNC] Marked 157 alert rows to `test_centaurus_alerts` (marked synced=1)
+2026-12-21 11:40:14 | INFO     | database | transfer_and_delete_data:1122 | Cloud sync: pushed 332 rows to centaurus_db.test_centaurus_water_pumps, 0 pending (pumps=0, fuel=0, alerts=0)
+2026-12-21 11:40:14 | INFO     | mqtt_service | disconnect:536 | MQTT client disconnected
+2026-12-21 11:41:40 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-21 11:41:41 | INFO     | database | <module>:13 | database module loaded
+2026-12-21 11:41:42 | INFO     | database | test_cloud_connection_at_startup:424 | Cloud MySQL: connected (claypo***.***.amazonaws.com:3306/centaurus_db -> test_centaurus_water_pumps)
+2026-12-21 11:41:42 | INFO     | database | get_cloud_connection:388 | Cloud MySQL: connected (claypo***.***.amazonaws.com:3306/centaurus_db -> test_centaurus_water_pumps)

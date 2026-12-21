@@ -151,8 +151,10 @@ def test_dummy_end_to_end():
     import main
 
     orig_table = gvl.cloud_db_tables["pumps"]
+    orig_alerts_table = gvl.cloud_db_tables["alerts"]
     gvl.USE_DUMMY_DATA = True
     gvl.cloud_db_tables["pumps"] = "test_centaurus_water_pumps"
+    gvl.cloud_db_tables["alerts"] = "test_centaurus_alerts"
     main._stop_event.clear()
 
     if os.path.exists(database.DUMMY_SQLITE_DB_PATH):
@@ -164,6 +166,7 @@ def test_dummy_end_to_end():
         main.main()
     finally:
         gvl.cloud_db_tables["pumps"] = orig_table
+        gvl.cloud_db_tables["alerts"] = orig_alerts_table
 
     _assert(os.path.exists(database.DUMMY_SQLITE_DB_PATH), "Dummy SQLite DB was not created")
     with sqlite3.connect(database.DUMMY_SQLITE_DB_PATH) as conn:

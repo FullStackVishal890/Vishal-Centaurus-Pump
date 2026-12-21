@@ -1274,13 +1274,14 @@ def main():
     gvl.log_config_safety_table()
     db_info = db.get_masked_cloud_db_info()
     logger.info(
-        "Cloud DB target (masked): host=%s | port=%s | database=%s | table=%s",
+        "Cloud DB target (masked): host=%s | port=%s | database=%s | table=%s | alerts_table=%s",
         db_info["host"],
         db_info["port"],
         db_info["database"],
         db_info["table"],
+        db_info["alerts_table"],
     )
-    allowed, guard_reason = db.validate_dummy_target_table(db_info["table"])
+    allowed, guard_reason = db.validate_dummy_target_table(db_info["table"], db_info["alerts_table"])
     if not allowed:
         logger.critical(guard_reason)
         flush_logs()

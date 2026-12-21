@@ -13,7 +13,7 @@
     "port": 3306,
     "table": "test_centaurus_water_pumps",
     "fuel_table": "centaurusDieselpumpFuel",
-    "alerts_table": "centaurus_alerts"
+    "alerts_table": "test_centaurus_alerts"
   },
   "mongo": {
     "uri": "mongodb://localhost:27017/",
