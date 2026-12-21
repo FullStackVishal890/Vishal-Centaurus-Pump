@@ -154,7 +154,7 @@ def test_dummy_end_to_end():
     orig_alerts_table = gvl.cloud_db_tables["alerts"]
     gvl.USE_DUMMY_DATA = True
     gvl.cloud_db_tables["pumps"] = "test_centaurus_water_pumps"
-    gvl.cloud_db_tables["alerts"] = "test_centaurus_alerts"
+    gvl.cloud_db_tables["alerts"] = "test_centaurus_pump_alerts"
     main._stop_event.clear()
 
     if os.path.exists(database.DUMMY_SQLITE_DB_PATH):
