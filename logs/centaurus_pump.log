@@ -9234,3 +9234,159 @@ Overhead domestic tank water level 1:- 81
 2026-12-22 12:06:54 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Test', recipients='test@example.com')
 2026-12-22 12:07:07 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
 2026-12-22 12:07:07 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Test', recipients='test@example.com')
+2026-12-22 12:39:20 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:39:20 | ERROR    | web_service | sendMail:156 | Error while sending email (subject='Centaurus Test Email'): HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connection.py", line 239, in _new_conn
+    sock = connection.create_connection(
+        (self._dns_host, self.port),
+    ...<2 lines>...
+        socket_options=self.socket_options,
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\util\connection.py", line 60, in create_connection
+    for res in socket.getaddrinfo(host, port, family, socket.SOCK_STREAM):
+               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\socket.py", line 989, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 793, in urlopen
+    response = self._make_request(
+        conn,
+    ...<10 lines>...
+        **response_kw,
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 494, in _make_request
+    raise new_e
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 470, in _make_request
+    self._validate_conn(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 1125, in _validate_conn
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connection.py", line 827, in connect
+    self.sock = sock = self._new_conn()
+                       ~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connection.py", line 246, in _new_conn
+    raise NameResolutionError(self.host, self, e) from e
+urllib3.exceptions.NameResolutionError: HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\adapters.py", line 644, in send
+    resp = conn.urlopen(
+        method=request.method,
+    ...<9 lines>...
+        chunked=chunked,
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 847, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\util\retry.py", line 555, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\web_service.py", line 151, in sendMail
+    response = requests.post(gvl.email_details["url"], json=data, timeout=15)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\api.py", line 115, in post
+    return request("post", url, data=data, json=json, **kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\api.py", line 59, in request
+    return session.request(method=method, url=url, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\adapters.py", line 677, in send
+    raise ConnectionError(e, request=request)
+requests.exceptions.ConnectionError: HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+2026-12-22 12:39:52 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:39:53 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Centaurus Test Email', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')
+2026-12-22 12:46:39 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:46:39 | ERROR    | web_service | sendMail:156 | Error while sending email (subject='Centaurus Email Check'): HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connection.py", line 239, in _new_conn
+    sock = connection.create_connection(
+        (self._dns_host, self.port),
+    ...<2 lines>...
+        socket_options=self.socket_options,
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\util\connection.py", line 60, in create_connection
+    for res in socket.getaddrinfo(host, port, family, socket.SOCK_STREAM):
+               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\socket.py", line 989, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 793, in urlopen
+    response = self._make_request(
+        conn,
+    ...<10 lines>...
+        **response_kw,
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 494, in _make_request
+    raise new_e
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 470, in _make_request
+    self._validate_conn(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 1125, in _validate_conn
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connection.py", line 827, in connect
+    self.sock = sock = self._new_conn()
+                       ~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connection.py", line 246, in _new_conn
+    raise NameResolutionError(self.host, self, e) from e
+urllib3.exceptions.NameResolutionError: HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\adapters.py", line 644, in send
+    resp = conn.urlopen(
+        method=request.method,
+    ...<9 lines>...
+        chunked=chunked,
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\connectionpool.py", line 847, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\urllib3\util\retry.py", line 555, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\web_service.py", line 151, in sendMail
+    response = requests.post(gvl.email_details["url"], json=data, timeout=15)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\api.py", line 115, in post
+    return request("post", url, data=data, json=json, **kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\api.py", line 59, in request
+    return session.request(method=method, url=url, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\adapters.py", line 677, in send
+    raise ConnectionError(e, request=request)
+requests.exceptions.ConnectionError: HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+2026-12-22 12:46:51 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:46:53 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Centaurus Email Check', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')

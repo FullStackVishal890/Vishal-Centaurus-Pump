@@ -303,10 +303,10 @@ def send_error_alert(item, param, start_time, error_code=0):
     email_message += f"<tr><td style='background-color:orange;color:#fff'><b>"
     email_message += f"⚠️ {title} ⚠️<br><br>"
     email_message += f"<strong>Pump : </strong> {device_name}<br>"
-    # email_message += f"<strong>Error Code : </strong> {error_code}<br>"
+    email_message += f"<strong>Error Code : </strong> {error_code}<br>"
     email_message += f"<strong>Issue : </strong> {description}<br><br>"
-    # email_message += f"<strong>Error Duration:</strong> {elapsed:.1f} seconds<br>"
-    # email_message += f"<strong>Time Detected:</strong> {formatted_hr_min} on {formatted_time}<br>"
+    email_message += f"<strong>Error Duration:</strong> {elapsed:.1f} seconds<br>"
+    email_message += f"<strong>Time Detected:</strong> {formatted_hr_min} on {formatted_time}<br>"
     email_message += f"</b></table></tr>"
     email_message += f"</table>"
     email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
@@ -316,7 +316,7 @@ def send_error_alert(item, param, start_time, error_code=0):
     email_message += f"</body></html>"
     
     subject = f"CENTAURUS PUMP ERROR ALERT - {device_name}"
-    recipients = "octopus.qa.centaurus@gmail.com"
+    recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
     
     try:
         if ws.sendMail(subject, email_message, recipients):
@@ -383,8 +383,6 @@ def send_resolution_notification(item, param, start_time, current_time):
         if safe_send_telegram(telegram_message, 'pump.jpg', "-1003830730280"):
             logger.info("Resolution telegram sent for %s", device_name)
         
-        # Optional email for resolution (uncomment if needed)
-        """
         email_message = f"<html><body>"
         email_message += f"<h3>✅ Pump Error Resolved</h3>"
         email_message += f"<p><strong>Pump:</strong> {device_name}<br>"
@@ -393,8 +391,8 @@ def send_resolution_notification(item, param, start_time, current_time):
         email_message += f"<strong>Time:</strong> {formatted_hr_min} on {formatted_time}</p>"
         email_message += f"<p>The system has returned to normal operation.</p>"
         email_message += f"</body></html>"
+        recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
         ws.sendMail(f"PUMP ERROR RESOLVED - {device_name}", email_message, recipients)
-        """
         
         # Insert resolution into database
         try:
@@ -404,12 +402,24 @@ def send_resolution_notification(item, param, start_time, current_time):
             logger.error("Failed to insert error resolution to DB: %s", e, exc_info=True)
 
 
+_dummy_trip_step = 0
+
 def _read_plc_or_dummy_value(plcObj, var_name, data_type):
     """Read a variable from PLC or generate realistic dummy data when USE_DUMMY_DATA=True."""
+    global _dummy_trip_step
     if getattr(gvl, "USE_DUMMY_DATA", False):
         lower_name = var_name.lower()
         if data_type == pyads.PLCTYPE_BOOL:
-            if "trip" in lower_name or "error" in lower_name:
+            if "trip" in lower_name:
+                if (
+                    var_name == "aWingDomesticPump1TripStatus"
+                    and os.environ.get("CENTAURUS_SIMULATE_TRIP_TEST", "false").strip().lower() in ("1", "true", "yes")
+                ):
+                    _dummy_trip_step += 1
+                    # Poll 1: False (sets lastValue), Poll 2: True (trip alert), Poll 3+: False (trip reverted)
+                    return _dummy_trip_step == 2
+                return False
+            if "error" in lower_name:
                 return False
             if "auto" in lower_name:
                 return True
@@ -708,7 +718,7 @@ def data_retrieval_repeater():
                                         # subject = "Centaurus pump trip alert"
                                         email_body = email_message
                                         # recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
-                                        recipients = "octopus.qa.centaurus@gmail.com"
+                                        recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
                                         
                                         ws.sendMail(subject, email_body, recipients)
                                         # mailContent = "<html><body>"
@@ -1008,14 +1018,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has started", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"vsanam783@gmail.com")
+                                    ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " has started at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} switched OFF", 3)
                                      print("insert actual status == False in alert table")
-                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"vsanam783@gmail.com")
+                                     ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " switched OFF at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpActualRunStatusChanged = False
 
@@ -1033,14 +1043,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has changed to Auto mode", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"vsanam783@gmail.com")
+                                    ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " has changed to Auto mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} changed to Manual mode", 3)
                                      print("insert auto manual status == False in alert table")
-                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"vsanam783@gmail.com")
+                                     ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " changed to Manual mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpAutoManualStatusChanged = False
 
