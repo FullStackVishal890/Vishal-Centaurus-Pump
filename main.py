@@ -716,7 +716,7 @@ def data_retrieval_repeater():
                                         # mailContent += '<h5>"CLEANER ENVIRONMENT FOR FUTURE GENERATIONS"</h5>'
                                         # mailContent += '<span class="smallText lighText" style="font-size:.9em;color:grey;">This is an automated email from the Octopus system. Please do not reply to this email</span>'
                                         # mailContent += "</body></html>"
-                                        # ws.sendMail("Centaurus: " + item["name"] + " " + rStatus, dynamic_content, "pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                        # ws.sendMail("Centaurus: " + item["name"] + " " + rStatus, dynamic_content, "vsanam783@gmail.com")
                                         print("sending mail")
                                         # telegramMessage = dynamic_content
                                         # telegramMessage += '\n\n<i>* This is an automated AI message by Octopus @ '
@@ -780,7 +780,7 @@ def data_retrieval_repeater():
                                                     
                                                     email_body = email_message
                                                     subject = f"Centaurus Fire Pump Alert - {item['name']} switched ON"
-                                                    recipients = "pratikyadav6895@gmail.com,ruturajraut2000@gmail.com,gautam@claypot.in"
+                                                    recipients = "vsanam783@gmail.com,gautam@claypot.in"
                                                     
                                                     # Send the email
                                                     ws.sendMail(subject, email_body, recipients)
@@ -841,7 +841,7 @@ def data_retrieval_repeater():
                                                     
                                                     email_body = email_message
                                                     subject = f"Centaurus Fire Pump Alert - {item['name']} switched OFF"
-                                                    recipients = "pratikyadav6895@gmail.com,ruturajraut2000@gmail.com,gautam@claypot.in"
+                                                    recipients = "vsanam783@gmail.com,gautam@claypot.in"
                                                     
                                                     # Send the email
                                                     ws.sendMail(subject, email_body, recipients)
@@ -1003,14 +1003,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has started", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"vsanam783@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} switched OFF", 3)
                                      print("insert actual status == False in alert table")
-                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"vsanam783@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpActualRunStatusChanged = False
 
@@ -1028,14 +1028,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has changed to Auto mode", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                    # ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has tripped" + " at " +  time.ctime(),"vsanam783@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} changed to Manual mode", 3)
                                      print("insert auto manual status == False in alert table")
-                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"pratikyadav6895@gmail.com,ruturajraut2000@gmail.com")
+                                    #  ws.sendMail("Centaurus pump status - " + item["name"] , item["name"]  + " has been reset" + " at " +  time.ctime(),"vsanam783@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpAutoManualStatusChanged = False
 
