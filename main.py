@@ -447,7 +447,7 @@ def send_error_alert(item, param, start_time, error_code=0):
     email_message += f"</body></html>"
     
     subject = f"CENTAURUS PUMP ERROR ALERT - {device_name}"
-    recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
+    recipients = "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com"
     
     _send_mail_async(subject, email_message, recipients)
     logger.info("Error alert email queued for %s - Error Code: %s", device_name, error_code)
@@ -517,7 +517,7 @@ def send_resolution_notification(item, param, start_time, current_time):
         email_message += f"<strong>Time:</strong> {formatted_hr_min} on {formatted_time}</p>"
         email_message += f"<p>The system has returned to normal operation.</p>"
         email_message += f"</body></html>"
-        recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
+        recipients = "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com"
         _send_mail_async(f"PUMP ERROR RESOLVED - {device_name}", email_message, recipients)
         
         # Insert resolution into database
@@ -803,7 +803,7 @@ def data_retrieval_repeater():
                                         print("dynamic-=->", dynamic_content)
 
                                         # recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
-                                        recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
+                                        recipients = "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com"
                                         
                                         _send_mail_async(subject, email_body, recipients)
                                         print("sending mail")
@@ -879,7 +879,7 @@ def data_retrieval_repeater():
                                                     
                                                     email_body = email_message
                                                     subject = f"Centaurus Fire Pump Alert - {item['name']} switched ON"
-                                                    recipients = "vsanam783@gmail.com,gautam@claypot.in"
+                                                    recipients = "vishalsanam83@gmail.com,gautam@claypot.in"
                                                     
                                                     _send_mail_async(subject, email_body, recipients)
                                                     param['email_sent_for_on'] = True
@@ -936,7 +936,7 @@ def data_retrieval_repeater():
                                                     
                                                     email_body = email_message
                                                     subject = f"Centaurus Fire Pump Alert - {item['name']} switched OFF"
-                                                    recipients = "vsanam783@gmail.com,gautam@claypot.in"
+                                                    recipients = "vishalsanam83@gmail.com,gautam@claypot.in"
                                                     
                                                     _send_mail_async(subject, email_body, recipients)
                                                     param['email_sent_for_off'] = True
@@ -1094,14 +1094,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has started", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " has started at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                    _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " has started at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} switched OFF", 3)
                                      print("insert actual status == False in alert table")
-                                     _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " switched OFF at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                     _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " switched OFF at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpActualRunStatusChanged = False
 
@@ -1119,14 +1119,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has changed to Auto mode", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " has changed to Auto mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                    _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " has changed to Auto mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} changed to Manual mode", 3)
                                      print("insert auto manual status == False in alert table")
-                                     _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " changed to Manual mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                     _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " changed to Manual mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vishalsanam83@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpAutoManualStatusChanged = False
 

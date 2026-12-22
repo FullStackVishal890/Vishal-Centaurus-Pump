@@ -6083,3 +6083,5 @@
 2026-12-22 13:46:39 | INFO     | database | <module>:13 | database module loaded
 2026-12-22 13:46:40 | INFO     | database | init_local_db:352 | Local SQLite database initialized at c:\Vishal\Centaurus\centaurusPump\local_centaurus_dummy.db
 2026-12-22 13:46:40 | INFO     | database | init_local_db:352 | Local SQLite database initialized at c:\Vishal\Centaurus\centaurusPump\local_centaurus.db
+2026-12-22 14:49:38 | INFO     | database | <module>:13 | database module loaded
+2026-12-22 14:49:38 | INFO     | database | init_local_db:352 | Local SQLite database initialized at c:\Vishal\Centaurus\centaurusPump\local_centaurus_dummy.db
