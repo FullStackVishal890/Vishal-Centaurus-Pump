@@ -9390,3 +9390,12 @@ Traceback (most recent call last):
 requests.exceptions.ConnectionError: HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
 2026-12-22 12:46:51 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
 2026-12-22 12:46:53 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Centaurus Email Check', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')
+2026-12-22 13:15:37 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 13:15:37 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.69.1.1
+2026-12-22 13:15:37 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.71.1.1
+2026-12-22 13:15:37 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.68.1.1
+2026-12-22 13:15:37 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.82.1.1
+2026-12-22 13:15:37 | INFO     | plc | <module>:14 | Primary controller net_id: 192.168.20.69.1.1, port: 851
+2026-12-22 13:15:38 | INFO     | database | <module>:13 | database module loaded
+2026-12-22 13:15:38 | INFO     | main | <module>:32 | Attempting to import telegram_send_message
+2026-12-22 13:15:38 | INFO     | main | <module>:34 | Telegram module imported and connected

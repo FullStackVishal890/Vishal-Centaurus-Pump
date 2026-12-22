@@ -1,5 +1,6 @@
 import os
 import sys
+import html
 import json
 import time
 import random
@@ -59,6 +60,92 @@ def _send_mail_async(subject, body, recipients):
             logger.error("Background email send failed (subject='%s'): %s", subject, e, exc_info=True)
 
     threading.Thread(target=_worker, daemon=True, name="sendMail-async").start()
+
+
+def _clean_text(value, default="Not available"):
+    """Return stripped non-empty string or default fallback."""
+    if value is None:
+        return default
+    text = str(value).strip()
+    return text if text else default
+
+
+def _extract_wing(item, param):
+    """Extract wing name (e.g. 'A Wing', 'B Wing') from item/param metadata, or 'Not available'."""
+    candidates = [
+        (item or {}).get("name"),
+        (item or {}).get("id"),
+        (param or {}).get("PLCVariableName"),
+    ]
+    for candidate in candidates:
+        if not candidate:
+            continue
+        lower = str(candidate).lower()
+        if "a wing" in lower or "awing" in lower:
+            return "A Wing"
+        if "b wing" in lower or "bwing" in lower:
+            return "B Wing"
+    return "Not available"
+
+
+def _build_trip_alert_email(item, param, controller_name, trip_value, event_time=None):
+    """Build subject, HTML body, and summary text for a pump trip/revert event."""
+    pump_name = _clean_text((item or {}).get("name"))
+    wing = _extract_wing(item, param)
+    panel_name = _clean_text(controller_name)
+
+    if event_time is None:
+        try:
+            event_time = datetime.now().astimezone()
+        except Exception:
+            event_time = None
+
+    if event_time is not None:
+        try:
+            date_str = event_time.strftime("%a, %d %B %Y")
+            time_str = event_time.strftime("%I:%M %p")
+        except Exception:
+            date_str = "Not available"
+            time_str = "Not available"
+    else:
+        date_str = "Not available"
+        time_str = "Not available"
+
+    if trip_value is True:
+        trip_status_label = "Tripped"
+        subject = f"Centaurus pump trip alert - {pump_name}"
+        dynamic_content = f"{pump_name} has tripped @ {time_str} on {date_str}"
+    elif trip_value is False:
+        trip_status_label = "Reverted to Normal"
+        subject = f"Centaurus pump trip reverted - {pump_name}"
+        dynamic_content = f"{pump_name} which had tripped before has been reverted to normal status @ {time_str} on {date_str}"
+    else:
+        trip_status_label = "Not available"
+        subject = f"Centaurus pump trip alert - {pump_name}"
+        dynamic_content = f"{pump_name} trip status: Not available @ {time_str} on {date_str}"
+
+    esc = lambda v: html.escape(str(v), quote=True)
+    email_message = (
+        "<html><head><meta charset='utf-8'></head><body>"
+        "<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
+        "<tr style='background-color:black;color:#fff' class='tableheader'>"
+        "<th colspan='2'>Pump Trip Alert</th>"
+        "</tr>"
+        f"<tr><td colspan='2' style='background-color:orange;color:#fff'><b>{esc(dynamic_content)}</b></td></tr>"
+        f"<tr><td><strong>Wing</strong></td><td>{esc(wing)}</td></tr>"
+        f"<tr><td><strong>Pump Name</strong></td><td>{esc(pump_name)}</td></tr>"
+        f"<tr><td><strong>Panel / Controller</strong></td><td>{esc(panel_name)}</td></tr>"
+        f"<tr><td><strong>Trip Status</strong></td><td>{esc(trip_status_label)}</td></tr>"
+        f"<tr><td><strong>Date</strong></td><td>{esc(date_str)}</td></tr>"
+        f"<tr><td><strong>Time</strong></td><td>{esc(time_str)}</td></tr>"
+        "</table>"
+        "<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
+        "&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
+        "<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
+        "<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
+        "</body></html>"
+    )
+    return subject, email_message, dynamic_content
 
 
 _plc_connections = {}
@@ -329,13 +416,8 @@ def send_error_alert(item, param, start_time, error_code=0):
     subject = f"CENTAURUS PUMP ERROR ALERT - {device_name}"
     recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
     
-    try:
-        if ws.sendMail(subject, email_message, recipients):
-            logger.info("Error alert email sent for %s - Error Code: %s", device_name, error_code)
-        else:
-            logger.warning("Error alert email failed for %s - Error Code: %s", device_name, error_code)
-    except Exception as e:
-        logger.error("Failed to send error email: %s", e, exc_info=True)
+    _send_mail_async(subject, email_message, recipients)
+    logger.info("Error alert email queued for %s - Error Code: %s", device_name, error_code)
     
     # Telegram message
     telegram_message = f"⚠️ *{title}* ⚠️\n\n"
@@ -403,7 +485,7 @@ def send_resolution_notification(item, param, start_time, current_time):
         email_message += f"<p>The system has returned to normal operation.</p>"
         email_message += f"</body></html>"
         recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
-        ws.sendMail(f"PUMP ERROR RESOLVED - {device_name}", email_message, recipients)
+        _send_mail_async(f"PUMP ERROR RESOLVED - {device_name}", email_message, recipients)
         
         # Insert resolution into database
         try:
@@ -662,58 +744,29 @@ def data_retrieval_repeater():
                                     if (last_val is None and x == True) or (last_val is not None and x != last_val):
                                         gvl.sendMqttData = True
                                         print("inside lastvalue if")
-                                        rStatus = ''
-                                        rStatusbody= ""
-                                        
-                                        if(x == True):
+                                        event_time = datetime.now().astimezone()
+                                        subject, email_body, dynamic_content = _build_trip_alert_email(
+                                            item=item,
+                                            param=param,
+                                            controller_name=controller_name,
+                                            trip_value=x,
+                                            event_time=event_time,
+                                        )
+                                        # Commented out Blu App code for deployment testing
+                                        # try:
+                                        #     print("in blue app try")
+                                        #     description = f"{item['name']} has tripped"
+                                        #     if "Domestic" in item['name']:
+                                        #         bluAppResponse = ws.sendBluAlertforDomestic(description)
+                                        #     if "flush" in item['name']:
+                                        #         bluAppResponse = ws.sendBluAlertforFlushing(description)
+                                        #     ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
+                                        # except Exception as e:
+                                        #     print("Error calling Blu App (Filter Error):", e)
+                                        #     bluAppResponse = None
+                                        #     ticket_id = "N/A"
+                                        print("dynamic-=->", dynamic_content)
 
-                                            subject = f"Centaurus pump trip alert - {item['name']}"
-                                            rStatus = 'has tripped'
-                                            print("rStatsus--",rStatus )
-                                            # Commented out Blu App code for deployment testing
-                                            # try:
-                                            #     print("in blue app try")    
-                                            #     description = f"{item['name']} has tripped"
-                                            #     print("itemname--",{item['name']})
-                                            #     if "Domestic" in item['name']:
-                                            #         print("desc==",description)
-                                            #         bluAppResponse = ws.sendBluAlertforDomestic(description)
-                                            #     if "flush" in item['name']:
-                                            #         
-                                            #         print(">>>>>>>==>,in flushing") 
-                                            #         bluAppResponse = ws.sendBluAlertforFlushing(description)   
-                                            #     print("Blu App response:", bluAppResponse)
-                                            #     ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
-                                            #     print("ticket_id====>",ticket_id)
-                                            # except Exception as e:
-                                            #     print("Error calling Blu App (Filter Error):", e)
-                                            #     bluAppResponse = None
-                                            #     ticket_id = "N/A"
-                                            # alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped. Blu App ticket raised. Ticket ID: {ticket_id}", 1)
-                                            # rStatusbody += f" has tripped @ {formatted_hr_min} with Ticket ID: {ticket_id}"
-                                            rStatusbody += f" has tripped @ {formatted_hr_min}"
-                                        else:  
-                                            subject = f"Centaurus pump trip reverted - {item['name']}"
-                                            rStatus = 'Trip status reverted.'
-                                            rStatusbody += f" which had tripped before has been reverted to normal status @ {formatted_hr_min} "
-                                        
-                                        print("rStatsus",rStatus )
-                                        dynamic_content = f"{item['name']} {rStatusbody} on {formatted_time}"
-                                        print("dynamic-=->",dynamic_content)
-                                        email_message = f"<html><body>"
-                                        email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
-                                        email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
-                                        email_message += f"<th colspan='3'>Pump  trip alert</th>"
-                                        email_message += f"</tr>"
-                                        email_message += f"<tr><td style='background-color:orange;color:#fff'><b>{dynamic_content}</b></td></tr>"
-                                        email_message += f"</table>"
-                                        email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
-                                        email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
-                                        email_message += f"<h5>'CLEANER ENVIRONMENT FOR FUTURE GENERATIONS'</h5>"
-                                        email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
-                                        email_message += f"</body></html>"
-
-                                        email_body = email_message
                                         # recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
                                         recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
                                         
@@ -722,20 +775,20 @@ def data_retrieval_repeater():
 
                                         try:
                                             if x == True:
-                                                alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped", 1)
+                                                alert_id = db.insert_pump_trip_alert(f"{_clean_text(item.get('name'))} has tripped", 1)
                                                 print("alert_id==>,", alert_id)
                                             else:
-                                                db.insert_pump_trip_alert(f"{item['name']} trip status has been reset", 3)
+                                                db.insert_pump_trip_alert(f"{_clean_text(item.get('name'))} trip status has been reset", 3)
                                         except Exception as db_err:
-                                            logger.error("Failed to insert trip alert to DB for %s: %s", item['name'], db_err, exc_info=True)
+                                            logger.error("Failed to insert trip alert to DB for %s: %s", item.get('name'), db_err, exc_info=True)
 
                                         try:
                                             mqtt.publish("centaurus_alerts", "new-alert-notification")
                                         except Exception as mqtt_err:
-                                            logger.error("Failed to publish trip MQTT alert for %s: %s", item['name'], mqtt_err, exc_info=True)
+                                            logger.error("Failed to publish trip MQTT alert for %s: %s", item.get('name'), mqtt_err, exc_info=True)
 
                                         telegram_message = f"{dynamic_content}"
-                                        telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
+                                        telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {event_time.strftime('%a, %d %B %Y')} *</i>"
                                         telegramImg = 'pump.jpg'
                                         safe_send_telegram(telegram_message, telegramImg, "-1003830730280")
                                         
@@ -793,14 +846,10 @@ def data_retrieval_repeater():
                                                     subject = f"Centaurus Fire Pump Alert - {item['name']} switched ON"
                                                     recipients = "vsanam783@gmail.com,gautam@claypot.in"
                                                     
-                                                    # Send the email
-                                                    if ws.sendMail(subject, email_body, recipients):
-                                                        # Mark that email has been sent for ON state
-                                                        param['email_sent_for_on'] = True
-                                                        param['email_sent_for_off'] = False  # Reset OFF flag
-                                                        print(f"Email sent for {item['name']} ON")
-                                                    else:
-                                                        logger.warning("Failed to send ON email for %s", item['name'])
+                                                    _send_mail_async(subject, email_body, recipients)
+                                                    param['email_sent_for_on'] = True
+                                                    param['email_sent_for_off'] = False  # Reset OFF flag
+                                                    print(f"Email queued for {item['name']} ON")
                                                 else:
                                                     print(f"Email already sent for {item['name']} ON state - skipping duplicate")
                                             
@@ -854,14 +903,10 @@ def data_retrieval_repeater():
                                                     subject = f"Centaurus Fire Pump Alert - {item['name']} switched OFF"
                                                     recipients = "vsanam783@gmail.com,gautam@claypot.in"
                                                     
-                                                    # Send the email
-                                                    if ws.sendMail(subject, email_body, recipients):
-                                                        # Mark that email has been sent for OFF state
-                                                        param['email_sent_for_off'] = True
-                                                        param['email_sent_for_on'] = False  # Reset ON flag
-                                                        print(f"Email sent for {item['name']} OFF")
-                                                    else:
-                                                        logger.warning("Failed to send OFF email for %s", item['name'])
+                                                    _send_mail_async(subject, email_body, recipients)
+                                                    param['email_sent_for_off'] = True
+                                                    param['email_sent_for_on'] = False  # Reset ON flag
+                                                    print(f"Email queued for {item['name']} OFF")
                                                 else:
                                                     print(f"Email already sent for {item['name']} OFF state - skipping duplicate")
                                             
@@ -1014,14 +1059,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has started", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " has started at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                    _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " has started at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} switched OFF", 3)
                                      print("insert actual status == False in alert table")
-                                     ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " switched OFF at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                     _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " switched OFF at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpActualRunStatusChanged = False
 
@@ -1039,14 +1084,14 @@ def data_retrieval_repeater():
                                         db.insert_pump_trip_alert(f"{pump_name} has changed to Auto mode", 3)
                                     # db.insert_pump_trip_alert(f"{item_table_data['name']} has started", 3)
                                     # print("insert actual status == true in alert table")
-                                    ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " has changed to Auto mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                    _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " has changed to Auto mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                     mqtt.publish("centaurus_alerts", "new-alert-notification")
                                 else:
                                     #  print("itemdata====>",item_table_data)
                                      
                                      db.insert_pump_trip_alert(f"{item_table_data['name']} changed to Manual mode", 3)
                                      print("insert auto manual status == False in alert table")
-                                     ws.sendMail("Centaurus pump status - " + item["name"], item["name"] + " changed to Manual mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
+                                     _send_mail_async("Centaurus pump status - " + item["name"], item["name"] + " changed to Manual mode at " + time.ctime(), "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com")
                                      mqtt.publish("centaurus_alerts", "new-alert-notification") 
                                 hasPumpAutoManualStatusChanged = False
 
