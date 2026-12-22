@@ -9399,3 +9399,29 @@ requests.exceptions.ConnectionError: HTTPSConnectionPool(host='l94nyfvaf3.execut
 2026-12-22 13:15:38 | INFO     | database | <module>:13 | database module loaded
 2026-12-22 13:15:38 | INFO     | main | <module>:32 | Attempting to import telegram_send_message
 2026-12-22 13:15:38 | INFO     | main | <module>:34 | Telegram module imported and connected
+2026-12-22 13:32:42 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 13:33:04 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 13:33:04 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.69.1.1
+2026-12-22 13:33:04 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.71.1.1
+2026-12-22 13:33:04 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.68.1.1
+2026-12-22 13:33:04 | INFO     | plc | <module>:13 | Configured controller net_id: 192.168.20.82.1.1
+2026-12-22 13:33:04 | INFO     | plc | <module>:14 | Primary controller net_id: 192.168.20.69.1.1, port: 851
+2026-12-22 13:33:05 | INFO     | database | <module>:13 | database module loaded
+2026-12-22 13:33:05 | INFO     | main | <module>:32 | Attempting to import telegram_send_message
+2026-12-22 13:33:05 | INFO     | main | <module>:34 | Telegram module imported and connected
+2026-12-22 13:33:05 | WARNING  | main | _worker:80 | Background email attempt 1/3 failed (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)'); retrying in 0.1s
+2026-12-22 13:33:05 | ERROR    | main | _worker:62 | Background email attempt 2/3 raised exception (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)'): transient error
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\main.py", line 59, in _worker
+    ok = ws.sendMail(subject, body, recipients)
+  File "<string>", line 12, in fake_send_retry
+    raise RuntimeError('transient error')
+RuntimeError: transient error
+2026-12-22 13:33:05 | WARNING  | main | _worker:80 | Background email attempt 2/3 failed (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)'); retrying in 0.1s
+2026-12-22 13:33:05 | INFO     | main | _worker:71 | Background email delivered on attempt 3/3 (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')
+2026-12-22 13:33:05 | WARNING  | main | _worker:80 | Background email attempt 1/3 failed (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)'); retrying in 0.05s
+2026-12-22 13:33:05 | WARNING  | main | _worker:80 | Background email attempt 2/3 failed (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)'); retrying in 0.05s
+2026-12-22 13:33:05 | ERROR    | main | _worker:88 | Background email failed after 3 attempts (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')
+2026-12-22 13:33:12 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 13:33:12 | INFO     | web_service | sendMail:161 | Email sent successfully (subject='Test Subj', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')
+2026-12-22 13:33:12 | WARNING  | web_service | sendMail:148 | No email recipients configured; skipping email (subject='Test Subj')

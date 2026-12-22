@@ -378,3 +378,11 @@ Traceback (most recent call last):
   File "C:\Users\user\AppData\Roaming\Python\Python314\site-packages\requests\adapters.py", line 677, in send
     raise ConnectionError(e, request=request)
 requests.exceptions.ConnectionError: HTTPSConnectionPool(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Max retries exceeded with url: /v1/device_update_status (Caused by NameResolutionError("HTTPSConnection(host='l94nyfvaf3.execute-api.ap-south-1.amazonaws.com', port=443): Failed to resolve 'l94nyfvaf3.execute-api.ap-south-1.amazonaws.com' ([Errno 11001] getaddrinfo failed)"))
+2026-12-22 13:33:05 | ERROR    | main | _worker:62 | Background email attempt 2/3 raised exception (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)'): transient error
+Traceback (most recent call last):
+  File "C:\Vishal\Centaurus\centaurusPump\main.py", line 59, in _worker
+    ok = ws.sendMail(subject, body, recipients)
+  File "<string>", line 12, in fake_send_retry
+    raise RuntimeError('transient error')
+RuntimeError: transient error
+2026-12-22 13:33:05 | ERROR    | main | _worker:88 | Background email failed after 3 attempts (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')

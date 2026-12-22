@@ -51,13 +51,46 @@ def safe_send_telegram(message, image="pump.jpg", chat_id="-1003830730280"):
         return False
 
 
-def _send_mail_async(subject, body, recipients):
-    """Send email on a background daemon thread so PLC polling never blocks."""
+def _send_mail_async(subject, body, recipients, max_attempts=3, retry_delay=2):
+    """Send email on a background daemon thread with retries and logging, without blocking PLC polling."""
     def _worker():
-        try:
-            ws.sendMail(subject, body, recipients)
-        except Exception as e:
-            logger.error("Background email send failed (subject='%s'): %s", subject, e, exc_info=True)
+        for attempt in range(1, max_attempts + 1):
+            try:
+                ok = ws.sendMail(subject, body, recipients)
+            except Exception as e:
+                ok = False
+                logger.error(
+                    "Background email attempt %d/%d raised exception (subject='%s'): %s",
+                    attempt,
+                    max_attempts,
+                    subject,
+                    e,
+                    exc_info=True,
+                )
+            if ok:
+                logger.info(
+                    "Background email delivered on attempt %d/%d (subject='%s', recipients='%s')",
+                    attempt,
+                    max_attempts,
+                    subject,
+                    recipients,
+                )
+                return
+            if attempt < max_attempts:
+                logger.warning(
+                    "Background email attempt %d/%d failed (subject='%s'); retrying in %ss",
+                    attempt,
+                    max_attempts,
+                    subject,
+                    retry_delay,
+                )
+                time.sleep(retry_delay)
+        logger.error(
+            "Background email failed after %d attempts (subject='%s', recipients='%s')",
+            max_attempts,
+            subject,
+            recipients,
+        )
 
     threading.Thread(target=_worker, daemon=True, name="sendMail-async").start()
 

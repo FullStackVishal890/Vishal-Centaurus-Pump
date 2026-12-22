@@ -140,34 +140,29 @@ def sendMail(subject, body, recipients):
     if not gvl.email_details.get("username") or not gvl.email_details.get("password"):
         logger.warning("Email credentials not configured; skipping email (subject='%s')", subject)
         return False
+    if isinstance(recipients, (list, tuple)):
+        recipients_str = ",".join(str(r).strip() for r in recipients if str(r).strip())
+    else:
+        recipients_str = ",".join(r.strip() for r in str(recipients or "").split(",") if r.strip())
+    if not recipients_str:
+        logger.warning("No email recipients configured; skipping email (subject='%s')", subject)
+        return False
     data = {
         "quantumEmailAlert": True,
         "username": gvl.email_details["username"],
         "password": gvl.email_details["password"],
         "emailSubject": subject,
         "emailBody": body,
-        "recipients": recipients,
+        "recipients": recipients_str,
     }
-    max_attempts = 3
-    for attempt in range(1, max_attempts + 1):
-        try:
-            response = requests.post(gvl.email_details["url"], json=data, timeout=15)
-            response.raise_for_status()
-            logger.info("Email sent successfully (subject='%s', recipients='%s')", subject, recipients)
-            return True
-        except requests.RequestException as e:
-            if attempt < max_attempts:
-                logger.warning(
-                    "Email send attempt %d/%d failed (subject='%s'): %s; retrying in 2s",
-                    attempt,
-                    max_attempts,
-                    subject,
-                    e,
-                )
-                time.sleep(2)
-            else:
-                logger.error("Error while sending email (subject='%s'): %s", subject, e, exc_info=True)
-                return False
-        except Exception as e:
-            logger.error("Unexpected error while sending email: %s", e, exc_info=True)
-            return False
+    try:
+        response = requests.post(gvl.email_details["url"], json=data, timeout=15)
+        response.raise_for_status()
+        logger.info("Email sent successfully (subject='%s', recipients='%s')", subject, recipients_str)
+        return True
+    except requests.RequestException as e:
+        logger.error("Error while sending email (subject='%s'): %s", subject, e, exc_info=True)
+        return False
+    except Exception as e:
+        logger.error("Unexpected error while sending email: %s", e, exc_info=True)
+        return False

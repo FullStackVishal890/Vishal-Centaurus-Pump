@@ -6079,3 +6079,4 @@
 2026-12-21 11:59:21 | INFO     | database | transfer_and_delete_data:1108 | [DUMMY SYNC] Marked 114 alert rows to `test_centaurus_pump_alerts` (marked synced=1)
 2026-12-21 11:59:21 | INFO     | database | transfer_and_delete_data:1122 | Cloud sync: pushed 246 rows to centaurus_db.test_centaurus_water_pumps, 0 pending (pumps=0, fuel=0, alerts=0)
 2026-12-22 13:15:38 | INFO     | database | <module>:13 | database module loaded
+2026-12-22 13:33:05 | INFO     | database | <module>:13 | database module loaded
