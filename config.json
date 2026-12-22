@@ -11,9 +11,9 @@
     "password": "Claypot#2202$",
     "database": "centaurus_db",
     "port": 3306,
-    "table": "test_centaurus_water_pumps",
+    "table": "centaurus_water_pumps",
     "fuel_table": "centaurusDieselpumpFuel",
-    "alerts_table": "test_centaurus_pump_alerts"
+    "alerts_table": "centaurus_pump_alerts"
   },
   "mongo": {
     "uri": "mongodb://localhost:27017/",
