@@ -386,3 +386,139 @@ Traceback (most recent call last):
     raise RuntimeError('transient error')
 RuntimeError: transient error
 2026-12-22 13:33:05 | ERROR    | main | _worker:88 | Background email failed after 3 attempts (subject='Centaurus pump trip alert - Domestic Pump 1 (A wing)', recipients='octopus.qa.centaurus@gmail.com,vsanam783@gmail.com')
+2026-12-22 13:46:39 | ERROR    | web_service | sendMail:165 | Email API returned non-2xx status 500 (subject='Test 500', recipients='a@example.com', body='Internal Server Error')
+2026-12-22 13:46:39 | ERROR    | web_service | sendMail:180 | Email API returned failure payload (subject='Test JSON Err', recipients='a@example.com', response='{'success': False}')
+2026-12-22 13:46:39 | ERROR    | main | _worker:88 | Background email failed after 3 attempts (subject='Fail Subj', recipients='a@example.com')
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:657 | Error in tank PLC connection (192.168.20.69.1.1): ADS timeout
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller FIRE-FIGHTING-PLC-PANEL (192.168.20.68.1.1): down
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: down
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller WTP-PLANT-CX (192.168.20.82.1.1): down
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: down
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:657 | Error in tank PLC connection (192.168.20.69.1.1): down
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller DOMESTIC-PLC-PANEL (192.168.20.69.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller FLUSHING-CX (192.168.20.71.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller FIRE-FIGHTING-PLC-PANEL (192.168.20.68.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller WTP-PLANT-CX (192.168.20.82.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:657 | Error in tank PLC connection (192.168.20.69.1.1): 
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller DOMESTIC-PLC-PANEL (192.168.20.69.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller FLUSHING-CX (192.168.20.71.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller FIRE-FIGHTING-PLC-PANEL (192.168.20.68.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration
+2026-12-22 13:46:40 | ERROR    | main | data_retrieval_repeater:701 | Failed to connect to controller WTP-PLANT-CX (192.168.20.82.1.1): 
+Traceback (most recent call last):
+  File "c:\Vishal\Centaurus\centaurusPump\main.py", line 698, in data_retrieval_repeater
+    plcObj = get_plc_connection(controller_net_id, gvl.controller_port)
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\unittest\mock.py", line 1243, in _execute_mock_call
+    result = next(effect)
+StopIteration

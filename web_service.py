@@ -137,6 +137,10 @@ def send_device_type_data(payload_json):
 
 
 def sendMail(subject, body, recipients):
+    url = (gvl.email_details.get("url") or "").strip()
+    if not url:
+        logger.warning("Email API URL not configured; skipping email (subject='%s')", subject)
+        return False
     if not gvl.email_details.get("username") or not gvl.email_details.get("password"):
         logger.warning("Email credentials not configured; skipping email (subject='%s')", subject)
         return False
@@ -156,13 +160,42 @@ def sendMail(subject, body, recipients):
         "recipients": recipients_str,
     }
     try:
-        response = requests.post(gvl.email_details["url"], json=data, timeout=15)
-        response.raise_for_status()
-        logger.info("Email sent successfully (subject='%s', recipients='%s')", subject, recipients_str)
+        response = requests.post(url, json=data, timeout=15)
+        if not (200 <= response.status_code < 300):
+            logger.error(
+                "Email API returned non-2xx status %s (subject='%s', recipients='%s', body='%s')",
+                response.status_code,
+                subject,
+                recipients_str,
+                (response.text or "")[:300],
+            )
+            return False
+        try:
+            resp_json = response.json()
+            if isinstance(resp_json, dict) and (
+                resp_json.get("success") is False
+                or str(resp_json.get("status", "")).lower() in ("error", "fail", "failed")
+                or (isinstance(resp_json.get("statusCode"), int) and resp_json["statusCode"] >= 400)
+            ):
+                logger.error(
+                    "Email API returned failure payload (subject='%s', recipients='%s', response='%s')",
+                    subject,
+                    recipients_str,
+                    str(resp_json)[:300],
+                )
+                return False
+        except ValueError:
+            pass
+        logger.info(
+            "Email sent successfully (subject='%s', recipients='%s', status=%s)",
+            subject,
+            recipients_str,
+            response.status_code,
+        )
         return True
     except requests.RequestException as e:
-        logger.error("Error while sending email (subject='%s'): %s", subject, e, exc_info=True)
+        logger.error("Error while sending email (subject='%s', recipients='%s'): %s", subject, recipients_str, e, exc_info=True)
         return False
     except Exception as e:
-        logger.error("Unexpected error while sending email: %s", e, exc_info=True)
+        logger.error("Unexpected error while sending email (subject='%s', recipients='%s'): %s", subject, recipients_str, e, exc_info=True)
         return False

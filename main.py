@@ -430,7 +430,7 @@ def send_error_alert(item, param, start_time, error_code=0):
     email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
     email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
     email_message += f"<th colspan='3'>Pump Automation System - Error Alert</th>"
-    email_message += f"<tr>"
+    email_message += f"</tr>"
     email_message += f"<tr><td style='background-color:orange;color:#fff'><b>"
     email_message += f"⚠️ {title} ⚠️<br><br>"
     email_message += f"<strong>Pump : </strong> {device_name}<br>"
@@ -438,7 +438,7 @@ def send_error_alert(item, param, start_time, error_code=0):
     email_message += f"<strong>Issue : </strong> {description}<br><br>"
     email_message += f"<strong>Error Duration:</strong> {elapsed:.1f} seconds<br>"
     email_message += f"<strong>Time Detected:</strong> {formatted_hr_min} on {formatted_time}<br>"
-    email_message += f"</b></table></tr>"
+    email_message += f"</b></td></tr>"
     email_message += f"</table>"
     email_message += f"<br/><br/><img id='kidsImg' style='width:300px;height:auto;align:center;' src='https://www.octopus-automation.com/apps/eqi/images/kids.png'/>"
     email_message += f"&nbsp; &nbsp; <img id='logoImg' src='https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png' style='width:150px;height:auto;align:center;'/>"
@@ -648,7 +648,9 @@ def data_retrieval_repeater():
                     connection_lost_mailsend = False
                 else:
                     try:
-                        get_plc_connection(gvl.TANK_PLC_NET_ID, gvl.controller_port)
+                        tank_conn = get_plc_connection(gvl.TANK_PLC_NET_ID, gvl.controller_port)
+                        if hasattr(tank_conn, "read_state"):
+                            tank_conn.read_state()
                         check_plc_connection = True
                         connection_lost_mailsend = False
                     except Exception as e:
@@ -657,6 +659,7 @@ def data_retrieval_repeater():
                         check_plc_connection = False
 
                 if check_plc_connection == False and connection_lost_mailsend == False:
+                    connection_lost_mailsend = True
                     try:
                         subject = "Centaurus Pump plc connection lost"
                         email_message = f"<html><body>"
@@ -676,12 +679,11 @@ def data_retrieval_repeater():
                         email_body = email_message
                         recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
                         
-                        ws.sendMail(subject, email_body, recipients)
+                        _send_mail_async(subject, email_body, recipients)
                         telegram_message = "Octopus pump automation system has encountered a sensor error in Tank Level PLC (192.168.20.69.1.1)."
                         telegram_message += "\n\nPlease operate the domestic and flushing water pump in manual mode."
                         telegram_message += " Also, please contact claypot personnel to investigate the issue."
                         safe_send_telegram(telegram_message, 'pump.jpg', "-1003830730280")
-                        connection_lost_mailsend = True
                     except Exception as notify_err:
                         logger.error("Failed to send PLC connection lost notification: %s", notify_err, exc_info=True)
 
@@ -850,7 +852,7 @@ def data_retrieval_repeater():
                                         if(x == True and "Pump" in param["PLCVariableName"]):
                                             # Check if this is a fire pump (hydrant, diesel, booster, sprinkler)
                                             is_fire_pump = any(keyword in param["PLCVariableName"].lower() for keyword in 
-                                                            ["hydrantMain", "diesel", "booster", "sprinklerMain"])
+                                                            ["hydrant", "diesel", "booster", "sprinkler"])
                                             is_all_fire_pump = any(keyword in param["PLCVariableName"].lower() for keyword in 
                                                             ["hydrant", "diesel", "booster", "sprinkler"])
                                             
