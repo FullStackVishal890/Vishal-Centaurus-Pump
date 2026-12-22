@@ -787,19 +787,18 @@ def data_retrieval_repeater():
                                             trip_value=x,
                                             event_time=event_time,
                                         )
-                                        # Commented out Blu App code for deployment testing
-                                        # try:
-                                        #     print("in blue app try")
-                                        #     description = f"{item['name']} has tripped"
-                                        #     if "Domestic" in item['name']:
-                                        #         bluAppResponse = ws.sendBluAlertforDomestic(description)
-                                        #     if "flush" in item['name']:
-                                        #         bluAppResponse = ws.sendBluAlertforFlushing(description)
-                                        #     ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
-                                        # except Exception as e:
-                                        #     print("Error calling Blu App (Filter Error):", e)
-                                        #     bluAppResponse = None
-                                        #     ticket_id = "N/A"
+                                        try:
+                                            print("in blue app try")
+                                            description = f"{item['name']} has tripped"
+                                            if "Domestic" in item['name']:
+                                                bluAppResponse = ws.sendBluAlertforDomestic(description)
+                                            if "flush" in item['name']:
+                                                bluAppResponse = ws.sendBluAlertforFlushing(description)
+                                            ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
+                                        except Exception as e:
+                                            print("Error calling Blu App (Filter Error):", e)
+                                            bluAppResponse = None
+                                            ticket_id = "N/A"
                                         print("dynamic-=->", dynamic_content)
 
                                         # recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"

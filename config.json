@@ -27,7 +27,6 @@
   },
   "blu_app": {
     "url": "https://pay.bluapps.in/api/addnewsr.php",
-   "authkey":
-    "038692fa-25dd-11ee-be56-0242ac120002"
+   "authkey": "038692fa-25dd-11ee-be56-0242ac120002"
   }
 }
