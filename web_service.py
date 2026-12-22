@@ -1,4 +1,5 @@
 import json
+import time
 import requests
 import gvl
 from app_logger import get_logger
@@ -147,14 +148,26 @@ def sendMail(subject, body, recipients):
         "emailBody": body,
         "recipients": recipients,
     }
-    try:
-        response = requests.post(gvl.email_details["url"], json=data, timeout=15)
-        response.raise_for_status()
-        logger.info("Email sent successfully (subject='%s', recipients='%s')", subject, recipients)
-        return True
-    except requests.RequestException as e:
-        logger.error("Error while sending email (subject='%s'): %s", subject, e, exc_info=True)
-        return False
-    except Exception as e:
-        logger.error("Unexpected error while sending email: %s", e, exc_info=True)
-        return False
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.post(gvl.email_details["url"], json=data, timeout=15)
+            response.raise_for_status()
+            logger.info("Email sent successfully (subject='%s', recipients='%s')", subject, recipients)
+            return True
+        except requests.RequestException as e:
+            if attempt < max_attempts:
+                logger.warning(
+                    "Email send attempt %d/%d failed (subject='%s'): %s; retrying in 2s",
+                    attempt,
+                    max_attempts,
+                    subject,
+                    e,
+                )
+                time.sleep(2)
+            else:
+                logger.error("Error while sending email (subject='%s'): %s", subject, e, exc_info=True)
+                return False
+        except Exception as e:
+            logger.error("Unexpected error while sending email: %s", e, exc_info=True)
+            return False

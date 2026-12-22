@@ -50,6 +50,17 @@ def safe_send_telegram(message, image="pump.jpg", chat_id="-1003830730280"):
         return False
 
 
+def _send_mail_async(subject, body, recipients):
+    """Send email on a background daemon thread so PLC polling never blocks."""
+    def _worker():
+        try:
+            ws.sendMail(subject, body, recipients)
+        except Exception as e:
+            logger.error("Background email send failed (subject='%s'): %s", subject, e, exc_info=True)
+
+    threading.Thread(target=_worker, daemon=True, name="sendMail-async").start()
+
+
 _plc_connections = {}
 _plc_lock = threading.Lock()
 _last_heartbeat = time.monotonic()
@@ -647,8 +658,8 @@ def data_retrieval_repeater():
                                     # print("inside column if")
                                     # print("--",param['lastValue'])
                                     # print("x==>",x,"--->",param['lastValue'])
-                                    
-                                    if(x != param['lastValue'] and param['lastValue'] != None):
+                                    last_val = param.get('lastValue')
+                                    if (last_val is None and x == True) or (last_val is not None and x != last_val):
                                         gvl.sendMqttData = True
                                         print("inside lastvalue if")
                                         rStatus = ''
@@ -658,8 +669,6 @@ def data_retrieval_repeater():
 
                                             subject = f"Centaurus pump trip alert - {item['name']}"
                                             rStatus = 'has tripped'
-                                            # 
-                                            # rStatusbody += f" has tripped @ {formatted_hr_min}"
                                             print("rStatsus--",rStatus )
                                             # Commented out Blu App code for deployment testing
                                             # try:
@@ -682,27 +691,16 @@ def data_retrieval_repeater():
                                             #     ticket_id = "N/A"
                                             # alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped. Blu App ticket raised. Ticket ID: {ticket_id}", 1)
                                             # rStatusbody += f" has tripped @ {formatted_hr_min} with Ticket ID: {ticket_id}"
-                                            alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped", 1)
                                             rStatusbody += f" has tripped @ {formatted_hr_min}"
-                                            print("alert_id==>,",alert_id) 
-                                            # if alert_id:
-                                                
-                                            #     db.insert_blu_ticket_record(alert_id, ticket_id)
-                                            
-                                            
                                         else:  
                                             subject = f"Centaurus pump trip reverted - {item['name']}"
                                             rStatus = 'Trip status reverted.'
                                             rStatusbody += f" which had tripped before has been reverted to normal status @ {formatted_hr_min} "
-                                            db.insert_pump_trip_alert(f"{item['name']} trip status has been reset", 3)
                                         
-                                        mqtt.publish("centaurus_alerts", "new-alert-notification")    
                                         print("rStatsus",rStatus )
-                                        # ws.sendMail()
                                         dynamic_content = f"{item['name']} {rStatusbody} on {formatted_time}"
                                         print("dynamic-=->",dynamic_content)
                                         email_message = f"<html><body>"
-                                        # email_message += f"<h2 style='color:darkgreen'>Centaurus Pump</h2>"
                                         email_message += f"<table id='octopus-table' border='1' bordercolor='#fff' cellspacing='0' cellpadding='15' style='border-radius:15px'>"
                                         email_message += f"<tr style='background-color:black;color:#fff' class='tableheader'>"
                                         email_message += f"<th colspan='3'>Pump  trip alert</th>"
@@ -715,29 +713,27 @@ def data_retrieval_repeater():
                                         email_message += f"<span class='smallText lighText' style='font-size:.9em;color:grey;'>This is an automated email from the Octopus system. Please do not reply to this email.</span>"
                                         email_message += f"</body></html>"
 
-                                        # subject = "Centaurus pump trip alert"
                                         email_body = email_message
                                         # recipients = "octopus.qa.centaurus@gmail.com,centaurus.pm@houseofhiranandani.co.in,centaurus.security@houseofhiranandani.co.in"
                                         recipients = "octopus.qa.centaurus@gmail.com,vsanam783@gmail.com"
                                         
-                                        ws.sendMail(subject, email_body, recipients)
-                                        # mailContent = "<html><body>"
-                                        # mailContent += "<br/><br/>"
-                                        # mailContent += f"<p>{dynamic_content}</p>"
-                                        # mailContent += "<br/><br/>"
-                                        # mailContent += '<img id="kidsImg" style="width:300px;height:auto;align:center;" src="https://www.octopus-automation.com/apps/eqi/images/kids.png"/>'
-                                        # mailContent += "&nbsp; &nbsp;"
-                                        # mailContent += '<img id="logoImg" src="https://www.octopus-automation.com/apps/eqi/images/octopus-logo-dark-hoh.png" style="width:150px;height:auto;align:center;"/>'
-                                        # mailContent += '<h5>"CLEANER ENVIRONMENT FOR FUTURE GENERATIONS"</h5>'
-                                        # mailContent += '<span class="smallText lighText" style="font-size:.9em;color:grey;">This is an automated email from the Octopus system. Please do not reply to this email</span>'
-                                        # mailContent += "</body></html>"
-                                        # ws.sendMail("Centaurus: " + item["name"] + " " + rStatus, dynamic_content, "vsanam783@gmail.com")
+                                        _send_mail_async(subject, email_body, recipients)
                                         print("sending mail")
-                                        # telegramMessage = dynamic_content
-                                        # telegramMessage += '\n\n<i>* This is an automated AI message by Octopus @ '
-                                        # telegramMessage += f"{current_time.strftime('%a, %d %B %Y %H:%M:%S')}"
-                                        # telegramMessage += ' *</i>'
-                                        # telegram_send_message.send_to_telegram( telegramMessage,"pump.jpg","-1003830730280")
+
+                                        try:
+                                            if x == True:
+                                                alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped", 1)
+                                                print("alert_id==>,", alert_id)
+                                            else:
+                                                db.insert_pump_trip_alert(f"{item['name']} trip status has been reset", 3)
+                                        except Exception as db_err:
+                                            logger.error("Failed to insert trip alert to DB for %s: %s", item['name'], db_err, exc_info=True)
+
+                                        try:
+                                            mqtt.publish("centaurus_alerts", "new-alert-notification")
+                                        except Exception as mqtt_err:
+                                            logger.error("Failed to publish trip MQTT alert for %s: %s", item['name'], mqtt_err, exc_info=True)
+
                                         telegram_message = f"{dynamic_content}"
                                         telegram_message += f"\n\n<i>* This is an automated AI message by Octopus @ {formatted_time} *</i>"
                                         telegramImg = 'pump.jpg'
