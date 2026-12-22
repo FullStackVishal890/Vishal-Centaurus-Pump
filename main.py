@@ -319,8 +319,10 @@ def send_error_alert(item, param, start_time, error_code=0):
     recipients = "octopus.qa.centaurus@gmail.com"
     
     try:
-        ws.sendMail(subject, email_message, recipients)
-        logger.info("Error alert email sent for %s - Error Code: %s", device_name, error_code)
+        if ws.sendMail(subject, email_message, recipients):
+            logger.info("Error alert email sent for %s - Error Code: %s", device_name, error_code)
+        else:
+            logger.warning("Error alert email failed for %s - Error Code: %s", device_name, error_code)
     except Exception as e:
         logger.error("Failed to send error email: %s", e, exc_info=True)
     
@@ -649,26 +651,29 @@ def data_retrieval_repeater():
                                             # 
                                             # rStatusbody += f" has tripped @ {formatted_hr_min}"
                                             print("rStatsus--",rStatus )
-                                            try:
-                                                print("in blue app try")    
-                                                description = f"{item['name']} has tripped"
-                                                print("itemname--",{item['name']})
-                                                if "Domestic" in item['name']:
-                                                    print("desc==",description)
-                                                    bluAppResponse = ws.sendBluAlertforDomestic(description)
-                                                if "flush" in item['name']:
-                                                    
-                                                    print(">>>>>>>==>,in flushing") 
-                                                    bluAppResponse = ws.sendBluAlertforFlushing(description)   
-                                                print("Blu App response:", bluAppResponse)
-                                                ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
-                                                print("ticket_id====>",ticket_id)
-                                            except Exception as e:
-                                                print("Error calling Blu App (Filter Error):", e)
-                                                bluAppResponse = None
-                                                ticket_id = "N/A"
-                                            alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped. Blu App ticket raised. Ticket ID: {ticket_id}", 1)
-                                            rStatusbody += f" has tripped @ {formatted_hr_min} with Ticket ID: {ticket_id}"
+                                            # Commented out Blu App code for deployment testing
+                                            # try:
+                                            #     print("in blue app try")    
+                                            #     description = f"{item['name']} has tripped"
+                                            #     print("itemname--",{item['name']})
+                                            #     if "Domestic" in item['name']:
+                                            #         print("desc==",description)
+                                            #         bluAppResponse = ws.sendBluAlertforDomestic(description)
+                                            #     if "flush" in item['name']:
+                                            #         
+                                            #         print(">>>>>>>==>,in flushing") 
+                                            #         bluAppResponse = ws.sendBluAlertforFlushing(description)   
+                                            #     print("Blu App response:", bluAppResponse)
+                                            #     ticket_id = bluAppResponse.get("data", {}).get("id", "N/A") if bluAppResponse else "N/A"
+                                            #     print("ticket_id====>",ticket_id)
+                                            # except Exception as e:
+                                            #     print("Error calling Blu App (Filter Error):", e)
+                                            #     bluAppResponse = None
+                                            #     ticket_id = "N/A"
+                                            # alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped. Blu App ticket raised. Ticket ID: {ticket_id}", 1)
+                                            # rStatusbody += f" has tripped @ {formatted_hr_min} with Ticket ID: {ticket_id}"
+                                            alert_id = db.insert_pump_trip_alert(f"{item['name']} has tripped", 1)
+                                            rStatusbody += f" has tripped @ {formatted_hr_min}"
                                             print("alert_id==>,",alert_id) 
                                             # if alert_id:
                                                 
@@ -783,13 +788,13 @@ def data_retrieval_repeater():
                                                     recipients = "vsanam783@gmail.com,gautam@claypot.in"
                                                     
                                                     # Send the email
-                                                    ws.sendMail(subject, email_body, recipients)
-                                                    
-                                                    # Mark that email has been sent for ON state
-                                                    param['email_sent_for_on'] = True
-                                                    param['email_sent_for_off'] = False  # Reset OFF flag
-                                                    
-                                                    print(f"Email sent for {item['name']} ON")
+                                                    if ws.sendMail(subject, email_body, recipients):
+                                                        # Mark that email has been sent for ON state
+                                                        param['email_sent_for_on'] = True
+                                                        param['email_sent_for_off'] = False  # Reset OFF flag
+                                                        print(f"Email sent for {item['name']} ON")
+                                                    else:
+                                                        logger.warning("Failed to send ON email for %s", item['name'])
                                                 else:
                                                     print(f"Email already sent for {item['name']} ON state - skipping duplicate")
                                             
@@ -844,13 +849,13 @@ def data_retrieval_repeater():
                                                     recipients = "vsanam783@gmail.com,gautam@claypot.in"
                                                     
                                                     # Send the email
-                                                    ws.sendMail(subject, email_body, recipients)
-                                                    
-                                                    # Mark that email has been sent for OFF state
-                                                    param['email_sent_for_off'] = True
-                                                    param['email_sent_for_on'] = False  # Reset ON flag
-                                                    
-                                                    print(f"Email sent for {item['name']} OFF")
+                                                    if ws.sendMail(subject, email_body, recipients):
+                                                        # Mark that email has been sent for OFF state
+                                                        param['email_sent_for_off'] = True
+                                                        param['email_sent_for_on'] = False  # Reset ON flag
+                                                        print(f"Email sent for {item['name']} OFF")
+                                                    else:
+                                                        logger.warning("Failed to send OFF email for %s", item['name'])
                                                 else:
                                                     print(f"Email already sent for {item['name']} OFF state - skipping duplicate")
                                             

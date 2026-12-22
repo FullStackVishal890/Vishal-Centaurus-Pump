@@ -22,11 +22,12 @@
   },
   "email": {
     "url": "https://l94nyfvaf3.execute-api.ap-south-1.amazonaws.com/v1/device_update_status",
-    "username": "",
-    "password": ""
+    "username": "quantum_email_alerts_username",
+    "password": "pwd_email_alerts_user"
   },
   "blu_app": {
     "url": "https://pay.bluapps.in/api/addnewsr.php",
-    "authkey": ""
+   "authkey":
+    "038692fa-25dd-11ee-be56-0242ac120002"
   }
 }

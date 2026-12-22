@@ -9228,3 +9228,9 @@ Overhead domestic tank water level 1:- 81
 2026-12-21 11:59:21 | INFO     | database | transfer_and_delete_data:1108 | [DUMMY SYNC] Marked 114 alert rows to `test_centaurus_pump_alerts` (marked synced=1)
 2026-12-21 11:59:21 | INFO     | database | transfer_and_delete_data:1122 | Cloud sync: pushed 246 rows to centaurus_db.test_centaurus_water_pumps, 0 pending (pumps=0, fuel=0, alerts=0)
 2026-12-21 11:59:21 | INFO     | mqtt_service | disconnect:536 | MQTT client disconnected
+2026-12-22 12:05:32 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:05:32 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Test', recipients='test@example.com')
+2026-12-22 12:06:54 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:06:54 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Test', recipients='test@example.com')
+2026-12-22 12:07:07 | INFO     | gvl | <module>:63 | External configuration loaded successfully from C:\Vishal\Centaurus\centaurusPump\config.json
+2026-12-22 12:07:07 | INFO     | web_service | sendMail:153 | Email sent successfully (subject='Test', recipients='test@example.com')

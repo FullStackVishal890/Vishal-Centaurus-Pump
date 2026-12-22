@@ -184,15 +184,15 @@ data_sendable_from_gvl = {
 
 _cfg_email = config.get("email", {})
 email_details = {
-    "url": os.environ.get("CENTAURUS_EMAIL_URL", _cfg_email.get("url", "https://l94nyfvaf3.execute-api.ap-south-1.amazonaws.com/v1/device_update_status")),
-    "username": os.environ.get("CENTAURUS_EMAIL_USER", _cfg_email.get("username", "")),
-    "password": os.environ.get("CENTAURUS_EMAIL_PASSWORD", _cfg_email.get("password", "")),
+    "url": os.environ.get("CENTAURUS_EMAIL_URL") or _cfg_email.get("url") or "https://l94nyfvaf3.execute-api.ap-south-1.amazonaws.com/v1/device_update_status",
+    "username": os.environ.get("CENTAURUS_EMAIL_USER") or _cfg_email.get("username") or "quantum_email_alerts_username",
+    "password": os.environ.get("CENTAURUS_EMAIL_PASSWORD") or _cfg_email.get("password") or "pwd_email_alerts_user",
 }
 
 _cfg_blu = config.get("blu_app", {})
 blu_app_details = {
-    "url": os.environ.get("CENTAURUS_BLU_URL", _cfg_blu.get("url", "https://pay.bluapps.in/api/addnewsr.php")),
-    "authkey": os.environ.get("CENTAURUS_BLU_AUTHKEY", _cfg_blu.get("authkey", "")),
+    "url": os.environ.get("CENTAURUS_BLU_URL") or _cfg_blu.get("url") or "https://pay.bluapps.in/api/addnewsr.php",
+    "authkey": os.environ.get("CENTAURUS_BLU_AUTHKEY") or _cfg_blu.get("authkey") or "038692fa-25dd-11ee-be56-0242ac120002",
 }
 
 sendMqttData = True
